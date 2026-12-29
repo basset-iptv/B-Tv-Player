@@ -1,0 +1,53 @@
+name: Release v1.1.0 APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Fix backdrop shape, commit, move tag
+        run: |
+          set -eux
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          sed -i 's/shape = shape/shape = RoundedCornerShape(0.dp)/' app/src/main/java/com/btvplayer/tv/ui/theme/LiquidGlass.kt
+          git add -A
+          git commit -m "Fix backdrop border shape reference" || echo "no change"
+          git push origin HEAD:main
+          git tag -f v1.1.0
+          git push --force origin v1.1.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+      - name: Restore signing keystore (if secret set)
+        env:
+          BTV_KEYSTORE_B64: ${{ secrets.BTV_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$BTV_KEYSTORE_B64" ]; then mkdir -p keystore && echo "$BTV_KEYSTORE_B64" | base64 -d > keystore/btv-release.jks; fi
+      - name: Build APK
+        env:
+          BTV_STORE_PASSWORD: ${{ secrets.BTV_STORE_PASSWORD }}
+          BTV_KEY_ALIAS: ${{ secrets.BTV_KEY_ALIAS }}
+          BTV_KEY_PASSWORD: ${{ secrets.BTV_KEY_PASSWORD }}
+        run: gradle assembleDebug --stacktrace
+      - name: Upload APK to v1.1.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk B-Tv-Player.apk
+          ls -lh B-Tv-Player.apk
+          gh release upload v1.1.0 B-Tv-Player.apk --clobber
+          gh release view v1.1.0
