@@ -1,0 +1,595 @@
+package com.btvplayer.tv
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.content.ContextCompat
+import com.btvplayer.tv.alerts.AlertBus
+import com.btvplayer.tv.alerts.ReminderScheduler
+import com.btvplayer.tv.data.AlertKind
+import com.btvplayer.tv.data.AppLanguage
+import com.btvplayer.tv.data.AppSettings
+import com.btvplayer.tv.data.CachedCatalog
+import com.btvplayer.tv.data.DynamicAlert
+import com.btvplayer.tv.data.IptvRepository
+import com.btvplayer.tv.data.LeagueKey
+import com.btvplayer.tv.data.LocalStore
+import com.btvplayer.tv.data.MatchItem
+import com.btvplayer.tv.data.MatchStatus
+import com.btvplayer.tv.data.MediaItem
+import com.btvplayer.tv.data.MediaType
+import com.btvplayer.tv.data.PlaylistConfig
+import com.btvplayer.tv.data.PlaylistType
+import com.btvplayer.tv.data.RadioRepository
+import com.btvplayer.tv.data.RadioStation
+import com.btvplayer.tv.data.SportsRepository
+import com.btvplayer.tv.data.UpdateInfo
+import com.btvplayer.tv.data.UpdateRepository
+import com.btvplayer.tv.data.WatchProgress
+import com.btvplayer.tv.player.TvPlayerManager
+import com.btvplayer.tv.ui.components.DynamicIslandOverlay
+import com.btvplayer.tv.ui.components.FloatingGlassNavBar
+import com.btvplayer.tv.ui.components.MainTab
+import com.btvplayer.tv.ui.i18n.stringsFor
+import com.btvplayer.tv.ui.screens.HomeScreen
+import com.btvplayer.tv.ui.screens.LiveTvScreen
+import com.btvplayer.tv.ui.screens.PlaylistSetupScreen
+import com.btvplayer.tv.ui.screens.RadioScreen
+import com.btvplayer.tv.ui.screens.SettingsScreen
+import com.btvplayer.tv.ui.screens.SportsScreen
+import com.btvplayer.tv.ui.screens.VideoPlayerScreen
+import com.btvplayer.tv.ui.screens.VodScreen
+import com.btvplayer.tv.ui.theme.BTvTheme
+import com.btvplayer.tv.ui.theme.LiquidGlassBackdrop
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.UUID
+
+class MainActivity : ComponentActivity() {
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* handled gracefully */ }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        setContent {
+            BTvTheme {
+                BTvAppRoot()
+            }
+        }
+    }
+}
+
+@Composable
+private fun BTvAppRoot() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val store = remember { LocalStore(context) }
+    val iptvRepo = remember { IptvRepository() }
+    val radioRepo = remember { RadioRepository() }
+    val sportsRepo = remember { SportsRepository() }
+    val updateRepo = remember { UpdateRepository(context) }
+    val playerManager = remember { TvPlayerManager(context) }
+
+    DisposableEffect(Unit) {
+        onDispose { playerManager.release() }
+    }
+
+    var settings by remember { mutableStateOf(store.loadSettings()) }
+    var playlists by remember { mutableStateOf(store.loadPlaylists()) }
+    var catalog by remember { mutableStateOf(store.loadCatalog() ?: CachedCatalog()) }
+    var favorites by remember { mutableStateOf(store.loadFavorites()) }
+    var reminders by remember { mutableStateOf(store.loadReminders()) }
+    var watchHistory by remember { mutableStateOf(store.loadWatchHistory()) }
+    var customStations by remember { mutableStateOf(store.loadCustomStations()) }
+    var directoryStations by remember { mutableStateOf(radioRepo.builtInEgyptianStations()) }
+
+    var currentTab by remember { mutableStateOf(MainTab.HOME) }
+    var showSetup by remember { mutableStateOf(false) }
+    var syncingPlaylist by remember { mutableStateOf(false) }
+    var setupError by remember { mutableStateOf<String?>(null) }
+
+    // Video player state
+    var playingItem by remember { mutableStateOf<MediaItem?>(null) }
+    var playingQueue by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+
+    // Sports state
+    var selectedLeague by remember { mutableStateOf(LeagueKey.EGYPT) }
+    var matches by remember { mutableStateOf<List<MatchItem>>(emptyList()) }
+    var sportsLoading by remember { mutableStateOf(false) }
+    val previousScores = remember { mutableMapOf<String, Pair<Int, Int>>() }
+
+    // Radio state
+    val activeRadioUrl by playerManager.activeRadioUrl.collectAsState()
+    val playerIsPlaying by playerManager.isPlaying.collectAsState()
+    var sleepTimerMin by remember { mutableIntStateOf(0) }
+
+    // OTA Update state
+    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var updateChecking by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableStateOf<Int?>(null) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var updateStatusMsg by remember { mutableStateOf<String?>(null) }
+
+    // Dynamic Island global toast
+    var activeAlert by remember { mutableStateOf<DynamicAlert?>(null) }
+
+    val strings = stringsFor(settings.language)
+    val layoutDir = if (settings.language == AppLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+    playerManager.autoReconnect = settings.autoReconnectEnabled
+
+    val activePlaylist = remember(playlists, settings.activePlaylistId) {
+        playlists.firstOrNull { it.id == settings.activePlaylistId } ?: playlists.firstOrNull()
+    }
+
+    val allStations = remember(directoryStations, customStations) {
+        customStations + directoryStations
+    }
+
+    // Listen for global Dynamic Island alerts
+    LaunchedEffect(Unit) {
+        AlertBus.alerts.collect { alert ->
+            activeAlert = alert
+            delay(4_500L)
+            if (activeAlert?.id == alert.id) {
+                activeAlert = null
+            }
+        }
+    }
+
+    // Sleep timer countdown for Radio
+    LaunchedEffect(sleepTimerMin) {
+        if (sleepTimerMin > 0) {
+            delay(sleepTimerMin * 60_000L)
+            playerManager.stop()
+            sleepTimerMin = 0
+            AlertBus.emit(
+                DynamicAlert(
+                    kind = AlertKind.INFO,
+                    title = if (settings.language == AppLanguage.AR) "تم إيقاف الراديو" else "Radio Stopped",
+                    subtitle = if (settings.language == AppLanguage.AR) "انتهى مؤقت النوم" else "Sleep timer finished",
+                    badge = "ZZZ"
+                )
+            )
+        }
+    }
+
+    // Load matches helper + live goal detection!
+    suspend fun refreshSports(league: LeagueKey, notifyGoals: Boolean) {
+        sportsLoading = true
+        val fetched = sportsRepo.fetchMatches(settings, league)
+        if (notifyGoals && settings.goalPopupEnabled) {
+            fetched.forEach { m ->
+                val h = m.homeScore
+                val a = m.awayScore
+                if (m.status == MatchStatus.LIVE && h != null && a != null) {
+                    val prev = previousScores[m.id]
+                    if (prev != null && (prev.first != h || prev.second != a)) {
+                        AlertBus.emit(
+                            DynamicAlert(
+                                kind = AlertKind.GOAL,
+                                title = if (settings.language == AppLanguage.AR) {
+                                    "جووول! ${m.homeTeam} $h - $a ${m.awayTeam}"
+                                } else {
+                                    "GOAL! ${m.homeTeam} $h - $a ${m.awayTeam}"
+                                },
+                                subtitle = "${strings.leagueName(m.league)} • ${m.minuteLabel}",
+                                badge = strings.liveBadge
+                            )
+                        )
+                    }
+                    previousScores[m.id] = h to a
+                }
+            }
+        } else {
+            fetched.forEach { m ->
+                if (m.homeScore != null && m.awayScore != null) {
+                    previousScores[m.id] = m.homeScore to m.awayScore
+                }
+            }
+        }
+        matches = fetched
+        sportsLoading = false
+    }
+
+    LaunchedEffect(selectedLeague) {
+        refreshSports(selectedLeague, notifyGoals = false)
+    }
+
+    // Periodic live score polling every 60 seconds when reminders exist or matches are live
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            if (matches.any { it.status == MatchStatus.LIVE } || reminders.isNotEmpty()) {
+                refreshSports(selectedLeague, notifyGoals = true)
+            }
+        }
+    }
+
+    // Optional auto-check for online OTA updates on launch
+    LaunchedEffect(Unit) {
+        if (settings.autoCheckUpdates) {
+            updateRepo.checkForUpdate(settings.updateManifestUrl).onSuccess { found ->
+                if (found != null) {
+                    updateInfo = found
+                    AlertBus.emit(
+                        DynamicAlert(
+                            kind = AlertKind.UPDATE,
+                            title = "${strings.updateAvailable}: ${found.versionName}",
+                            subtitle = if (settings.language == AppLanguage.AR) "افتح الإعدادات للتحديث" else "Open Settings to update",
+                            badge = "OTA"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun persistSettings(updated: AppSettings) {
+        settings = updated
+        store.saveSettings(updated)
+    }
+
+    fun handleConnectPlaylist(config: PlaylistConfig) {
+        scope.launch {
+            syncingPlaylist = true
+            setupError = null
+            iptvRepo.syncPlaylist(config)
+                .onSuccess { synced ->
+                    val updatedConfig = config.copy(lastSyncedMs = System.currentTimeMillis())
+                    val newList = (playlists.filterNot { it.id == config.id } + updatedConfig)
+                    playlists = newList
+                    store.savePlaylists(newList)
+                    catalog = synced
+                    store.saveCatalog(synced)
+                    persistSettings(settings.copy(activePlaylistId = updatedConfig.id))
+                    showSetup = false
+                    currentTab = MainTab.HOME
+                    AlertBus.emit(
+                        DynamicAlert(
+                            kind = AlertKind.INFO,
+                            title = updatedConfig.name,
+                            subtitle = "${strings.channelsCount(synced.liveChannels.size)} • ${strings.moviesCount(synced.movies.size)}",
+                            badge = "OK"
+                        )
+                    )
+                }
+                .onFailure { err ->
+                    setupError = err.message ?: "Connection failed"
+                }
+            syncingPlaylist = false
+        }
+    }
+
+    fun loadDemo() {
+        val demo = PlaylistConfig(id = "demo_playlist", name = "Demo Preview", type = PlaylistType.DEMO)
+        handleConnectPlaylist(demo)
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
+        LiquidGlassBackdrop {
+            val activeVideo = playingItem
+            if (activeVideo != null) {
+                val resumePos = watchHistory.firstOrNull { it.itemId == activeVideo.id }?.positionMs ?: 0L
+                VideoPlayerScreen(
+                    strings = strings,
+                    playerManager = playerManager,
+                    item = activeVideo,
+                    channelQueue = playingQueue,
+                    isFavorite = favorites.contains(activeVideo.id),
+                    resumeMs = resumePos,
+                    onToggleFavorite = { id ->
+                        favorites = if (favorites.contains(id)) favorites - id else favorites + id
+                        store.saveFavorites(favorites)
+                    },
+                    onSwitchChannel = { ch -> playingItem = ch },
+                    onSaveProgress = { it, pos, dur ->
+                        val entry = WatchProgress(
+                            itemId = it.id,
+                            title = it.title,
+                            streamUrl = it.streamUrl,
+                            logoUrl = it.logoUrl,
+                            type = it.type,
+                            positionMs = pos,
+                            durationMs = dur,
+                            updatedAtMs = System.currentTimeMillis()
+                        )
+                        val updated = listOf(entry) + watchHistory.filterNot { h -> h.itemId == it.id }
+                        watchHistory = updated.take(30)
+                        store.saveWatchHistory(watchHistory)
+                    },
+                    onBack = {
+                        playerManager.stop()
+                        playingItem = null
+                    }
+                )
+            } else if (showSetup) {
+                PlaylistSetupScreen(
+                    strings = strings,
+                    syncing = syncingPlaylist,
+                    errorText = setupError,
+                    onConnect = ::handleConnectPlaylist,
+                    onLoadDemo = ::loadDemo,
+                    onClose = { showSetup = false }
+                )
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    FloatingGlassNavBar(
+                        currentTab = currentTab,
+                        language = settings.language,
+                        strings = strings,
+                        onSelectTab = { currentTab = it },
+                        onToggleLanguage = {
+                            val next = if (settings.language == AppLanguage.AR) AppLanguage.EN else AppLanguage.AR
+                            persistSettings(settings.copy(language = next))
+                        }
+                    )
+
+                    Box(modifier = Modifier.weight(1f)) {
+                        when (currentTab) {
+                            MainTab.HOME -> HomeScreen(
+                                strings = strings,
+                                hasPlaylist = activePlaylist != null,
+                                catalog = catalog,
+                                watchHistory = watchHistory,
+                                liveMatches = matches,
+                                onNavigate = { currentTab = it },
+                                onOpenSetup = { showSetup = true },
+                                onLoadDemo = ::loadDemo,
+                                onResumeItem = { hist ->
+                                    playingQueue = emptyList()
+                                    playingItem = MediaItem(
+                                        id = hist.itemId,
+                                        title = hist.title,
+                                        category = "",
+                                        streamUrl = hist.streamUrl,
+                                        logoUrl = hist.logoUrl,
+                                        type = hist.type
+                                    )
+                                }
+                            )
+
+                            MainTab.LIVE -> LiveTvScreen(
+                                strings = strings,
+                                channels = catalog.liveChannels,
+                                favorites = favorites,
+                                onToggleFavorite = { id ->
+                                    favorites = if (favorites.contains(id)) favorites - id else favorites + id
+                                    store.saveFavorites(favorites)
+                                },
+                                onPlayFullscreen = { ch, queue ->
+                                    playingQueue = queue
+                                    playingItem = ch
+                                },
+                                onOpenSetup = { showSetup = true }
+                            )
+
+                            MainTab.MOVIES -> VodScreen(
+                                strings = strings,
+                                items = catalog.movies,
+                                isSeries = false,
+                                favorites = favorites,
+                                onToggleFavorite = { id ->
+                                    favorites = if (favorites.contains(id)) favorites - id else favorites + id
+                                    store.saveFavorites(favorites)
+                                },
+                                onPlayMovie = { movie ->
+                                    playingQueue = emptyList()
+                                    playingItem = movie
+                                },
+                                onLoadSeriesEpisodes = { emptyList() },
+                                onPlayEpisode = { _, _ -> },
+                                onOpenSetup = { showSetup = true }
+                            )
+
+                            MainTab.SERIES -> VodScreen(
+                                strings = strings,
+                                items = catalog.series,
+                                isSeries = true,
+                                favorites = favorites,
+                                onToggleFavorite = { id ->
+                                    favorites = if (favorites.contains(id)) favorites - id else favorites + id
+                                    store.saveFavorites(favorites)
+                                },
+                                onPlayMovie = {},
+                                onLoadSeriesEpisodes = { sId ->
+                                    val cfg = activePlaylist ?: return@VodScreen emptyList()
+                                    iptvRepo.fetchSeriesEpisodes(cfg, sId).getOrDefault(emptyList())
+                                },
+                                onPlayEpisode = { series, ep ->
+                                    playingQueue = emptyList()
+                                    playingItem = MediaItem(
+                                        id = "ep_${ep.id}",
+                                        title = "${series.title} • S${ep.season}E${ep.episodeNum}",
+                                        category = series.category,
+                                        streamUrl = ep.streamUrl,
+                                        logoUrl = ep.coverUrl.ifBlank { series.logoUrl },
+                                        type = MediaType.EPISODE
+                                    )
+                                },
+                                onOpenSetup = { showSetup = true }
+                            )
+
+                            MainTab.SPORTS -> SportsScreen(
+                                strings = strings,
+                                selectedLeague = selectedLeague,
+                                matches = matches,
+                                reminders = reminders,
+                                loading = sportsLoading,
+                                onSelectLeague = { selectedLeague = it },
+                                onToggleReminder = { match ->
+                                    val enabled = !reminders.contains(match.id)
+                                    reminders = if (enabled) reminders + match.id else reminders - match.id
+                                    store.saveReminders(reminders)
+                                    if (enabled) {
+                                        ReminderScheduler.scheduleFiveMinutesBefore(context, match, settings.language)
+                                        AlertBus.emit(
+                                            DynamicAlert(
+                                                kind = AlertKind.REMINDER,
+                                                title = strings.reminderSetToast("${match.homeTeam} × ${match.awayTeam}"),
+                                                subtitle = match.displayTime,
+                                                badge = "-5m"
+                                            )
+                                        )
+                                    } else {
+                                        ReminderScheduler.cancel(context, match.id)
+                                    }
+                                },
+                                onRefresh = { scope.launch { refreshSports(selectedLeague, notifyGoals = true) } },
+                                onTestGoalAlert = {
+                                    AlertBus.emit(
+                                        DynamicAlert(
+                                            kind = AlertKind.GOAL,
+                                            title = if (settings.language == AppLanguage.AR) "جووول! الأهلي 2 - 1 الزمالك" else "GOAL! Al Ahly 2 - 1 Zamalek",
+                                            subtitle = if (settings.language == AppLanguage.AR) "دقيقة 67' • الدوري المصري الممتاز" else "67' • Egyptian Premier League",
+                                            badge = strings.liveBadge
+                                        )
+                                    )
+                                }
+                            )
+
+                            MainTab.RADIO -> RadioScreen(
+                                strings = strings,
+                                language = settings.language,
+                                stations = allStations,
+                                activeUrl = activeRadioUrl,
+                                isPlaying = playerIsPlaying,
+                                sleepMinutes = sleepTimerMin,
+                                onPlayStation = { st -> playerManager.playRadio(st.streamUrl) },
+                                onTogglePlayPause = { playerManager.togglePlayPause() },
+                                onCycleSleepTimer = {
+                                    sleepTimerMin = when (sleepTimerMin) {
+                                        0 -> 15
+                                        15 -> 30
+                                        30 -> 60
+                                        else -> 0
+                                    }
+                                },
+                                onRefreshDirectory = {
+                                    scope.launch {
+                                        radioRepo.fetchLiveEgyptianDirectory().onSuccess { list ->
+                                            if (list.isNotEmpty()) directoryStations = list
+                                        }
+                                    }
+                                },
+                                onAddCustomStation = { name, url ->
+                                    val st = RadioStation(
+                                        id = "custom_${UUID.randomUUID()}",
+                                        nameAr = name,
+                                        nameEn = name,
+                                        frequency = "Custom",
+                                        streamUrl = url,
+                                        isCustom = true
+                                    )
+                                    customStations = listOf(st) + customStations
+                                    store.saveCustomStations(customStations)
+                                },
+                                onDeleteCustomStation = { id ->
+                                    customStations = customStations.filterNot { it.id == id }
+                                    store.saveCustomStations(customStations)
+                                }
+                            )
+
+                            MainTab.SETTINGS -> SettingsScreen(
+                                strings = strings,
+                                settings = settings,
+                                updateInfo = updateInfo,
+                                updateChecking = updateChecking,
+                                updateProgress = updateProgress,
+                                updateReadyToInstall = downloadedApk != null,
+                                updateStatusMsg = updateStatusMsg,
+                                onUpdateSettings = ::persistSettings,
+                                onCheckUpdates = {
+                                    scope.launch {
+                                        updateChecking = true
+                                        updateStatusMsg = null
+                                        updateRepo.checkForUpdate(settings.updateManifestUrl)
+                                            .onSuccess { info ->
+                                                updateInfo = info
+                                                updateStatusMsg = if (info == null) strings.upToDate else strings.updateAvailable
+                                            }
+                                            .onFailure { updateStatusMsg = it.message }
+                                        updateChecking = false
+                                    }
+                                },
+                                onDownloadUpdate = {
+                                    val url = updateInfo?.apkUrl ?: return@SettingsScreen
+                                    scope.launch {
+                                        updateProgress = 0
+                                        updateRepo.downloadApk(url) { pct -> updateProgress = pct }
+                                            .onSuccess { file ->
+                                                downloadedApk = file
+                                                updateProgress = null
+                                                updateStatusMsg = strings.installNow
+                                            }
+                                            .onFailure {
+                                                updateProgress = null
+                                                updateStatusMsg = it.message
+                                            }
+                                    }
+                                },
+                                onInstallUpdate = {
+                                    downloadedApk?.let { updateRepo.launchInstaller(it) }
+                                },
+                                onOpenSetup = { showSetup = true },
+                                onClearCache = {
+                                    store.clearCatalog()
+                                    catalog = CachedCatalog()
+                                    AlertBus.emit(
+                                        DynamicAlert(
+                                            kind = AlertKind.INFO,
+                                            title = strings.cacheCleared,
+                                            subtitle = "",
+                                            badge = "OK"
+                                        )
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Global Dynamic Island Alert Overlay above EVERYTHING (including Fullscreen Video!)
+            DynamicIslandOverlay(
+                alert = activeAlert,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
+    }
+}

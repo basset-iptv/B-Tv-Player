@@ -1,0 +1,87 @@
+package com.btvplayer.tv.data
+
+import android.content.Context
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.io.File
+
+class LocalStore(private val context: Context) {
+    private val gson = Gson()
+    private val prefs = context.getSharedPreferences("btv_player_prefs", Context.MODE_PRIVATE)
+    private val catalogFile = File(context.filesDir, "catalog_cache.json")
+
+    fun loadSettings(): AppSettings {
+        val raw = prefs.getString("settings_json", null) ?: return AppSettings()
+        return runCatching { gson.fromJson(raw, AppSettings::class.java) }.getOrDefault(AppSettings())
+    }
+
+    fun saveSettings(settings: AppSettings) {
+        prefs.edit().putString("settings_json", gson.toJson(settings)).apply()
+    }
+
+    fun loadPlaylists(): List<PlaylistConfig> {
+        val raw = prefs.getString("playlists_json", null) ?: return emptyList()
+        val type = object : TypeToken<List<PlaylistConfig>>() {}.type
+        return runCatching { gson.fromJson<List<PlaylistConfig>>(raw, type) }.getOrDefault(emptyList())
+    }
+
+    fun savePlaylists(list: List<PlaylistConfig>) {
+        prefs.edit().putString("playlists_json", gson.toJson(list)).apply()
+    }
+
+    fun loadFavorites(): Set<String> {
+        return prefs.getStringSet("favorite_ids", emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun saveFavorites(ids: Set<String>) {
+        prefs.edit().putStringSet("favorite_ids", ids).apply()
+    }
+
+    fun loadReminders(): Set<String> {
+        return prefs.getStringSet("match_reminders", emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun saveReminders(ids: Set<String>) {
+        prefs.edit().putStringSet("match_reminders", ids).apply()
+    }
+
+    fun loadCustomStations(): List<RadioStation> {
+        val raw = prefs.getString("custom_radio_json", null) ?: return emptyList()
+        val type = object : TypeToken<List<RadioStation>>() {}.type
+        return runCatching { gson.fromJson<List<RadioStation>>(raw, type) }.getOrDefault(emptyList())
+    }
+
+    fun saveCustomStations(list: List<RadioStation>) {
+        prefs.edit().putString("custom_radio_json", gson.toJson(list)).apply()
+    }
+
+    fun loadWatchHistory(): List<WatchProgress> {
+        val raw = prefs.getString("watch_history_json", null) ?: return emptyList()
+        val type = object : TypeToken<List<WatchProgress>>() {}.type
+        return runCatching { gson.fromJson<List<WatchProgress>>(raw, type) }.getOrDefault(emptyList())
+    }
+
+    fun saveWatchHistory(list: List<WatchProgress>) {
+        prefs.edit().putString("watch_history_json", gson.toJson(list.take(30))).apply()
+    }
+
+    fun saveCatalog(catalog: CachedCatalog) {
+        runCatching {
+            val tmp = File(context.filesDir, "catalog_cache.tmp")
+            tmp.writeText(gson.toJson(catalog))
+            if (catalogFile.exists()) catalogFile.delete()
+            tmp.renameTo(catalogFile)
+        }
+    }
+
+    fun loadCatalog(): CachedCatalog? {
+        if (!catalogFile.exists()) return null
+        return runCatching {
+            gson.fromJson(catalogFile.readText(), CachedCatalog::class.java)
+        }.getOrNull()
+    }
+
+    fun clearCatalog() {
+        runCatching { if (catalogFile.exists()) catalogFile.delete() }
+    }
+}

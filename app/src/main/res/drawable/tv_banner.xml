@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Twilight gradient backdrop -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="320"
+                android:endY="180"
+                android:type="linear">
+                <item android:color="#15102E" android:offset="0" />
+                <item android:color="#0E1729" android:offset="0.55" />
+                <item android:color="#1F1224" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft glows -->
+    <path android:pathData="M65,40m-90,0a90,90 0,1 1,180 0a90,90 0,1 1,-180 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="65"
+                android:centerY="40"
+                android:gradientRadius="90"
+                android:type="radial">
+                <item android:color="#7A7C3AED" android:offset="0" />
+                <item android:color="#007C3AED" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M270,135m-95,0a95,95 0,1 1,190 0a95,95 0,1 1,-190 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="270"
+                android:centerY="135"
+                android:gradientRadius="95"
+                android:type="radial">
+                <item android:color="#700EA5E9" android:offset="0" />
+                <item android:color="#000EA5E9" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Glass capsule container -->
+    <path
+        android:pathData="M42,46 L112,46 C123,46 132,55 132,66 L132,114 C132,125 123,134 112,134 L42,134 C31,134 22,125 22,114 L22,66 C22,55 31,46 42,46 Z"
+        android:strokeWidth="1.5">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="22"
+                android:startY="46"
+                android:endX="132"
+                android:endY="134"
+                android:type="linear">
+                <item android:color="#38FFFFFF" android:offset="0" />
+                <item android:color="#12FFFFFF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="22"
+                android:startY="46"
+                android:endX="132"
+                android:endY="134"
+                android:type="linear">
+                <item android:color="#CCFFFFFF" android:offset="0" />
+                <item android:color="#40FFFFFF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- B Emblem inside banner -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M56,60 L82,60 C92,60 99,65.6 99,74.2 C99,79.8 95.8,84.4 90.5,86.4 C97.2,88.3 101.6,93.5 101.6,100.5 C101.6,110 94,115.6 83,115.6 L56,115.6 C53.5,115.6 51.5,113.6 51.5,111.1 L51.5,64.5 C51.5,62 53.5,60 56,60 Z M64,70.2 L64,82.5 L79.5,82.5 C84.2,82.5 87,80 87,76.3 C87,72.6 84.2,70.2 79.5,70.2 Z M64,91.8 L64,105.4 L81,105.4 C86.2,105.4 89.2,102.8 89.2,98.6 C89.2,94.4 86.2,91.8 81,91.8 Z" />
+    <!-- Accent Play triangle -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M69.5,94.2 L81.5,98.6 L69.5,103 Z" />
+    <!-- Subtle brand stripes suggesting TV / Player / Live -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M158,72 L248,72 C252,72 255,75 255,79 C255,83 252,86 248,86 L158,86 C154,86 151,83 151,79 C151,75 154,72 158,72 Z" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M158,96 L216,96 C219.5,96 222,98.5 222,102 C222,105.5 219.5,108 216,108 L158,108 C154.5,108 152,105.5 152,102 C152,98.5 154.5,96 158,96 Z" />
+    <!-- Emerald Live dot -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M238,102m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+</vector>

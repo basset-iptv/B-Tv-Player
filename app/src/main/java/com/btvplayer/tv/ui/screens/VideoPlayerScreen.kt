@@ -1,0 +1,286 @@
+package com.btvplayer.tv.ui.screens
+
+import android.view.KeyEvent
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.btvplayer.tv.data.MediaItem
+import com.btvplayer.tv.data.MediaType
+import com.btvplayer.tv.player.TvPlayerManager
+import com.btvplayer.tv.ui.components.GlassPillButton
+import com.btvplayer.tv.ui.i18n.AppStrings
+import com.btvplayer.tv.ui.theme.GlassSurface
+import com.btvplayer.tv.ui.theme.LiquidPalette
+import kotlinx.coroutines.delay
+
+@OptIn(UnstableApi::class)
+@Composable
+fun VideoPlayerScreen(
+    strings: AppStrings,
+    playerManager: TvPlayerManager,
+    item: MediaItem,
+    channelQueue: List<MediaItem>,
+    isFavorite: Boolean,
+    resumeMs: Long,
+    onToggleFavorite: (String) -> Unit,
+    onSwitchChannel: (MediaItem) -> Unit,
+    onSaveProgress: (MediaItem, Long, Long) -> Unit,
+    onBack: () -> Unit
+) {
+    val isPlaying by playerManager.isPlaying.collectAsState()
+    val isBuffering by playerManager.isBuffering.collectAsState()
+    val streamError by playerManager.error.collectAsState()
+
+    var showOsd by remember { mutableStateOf(true) }
+    var resizeModeIdx by remember { mutableIntStateOf(0) }
+    val resizeModes = listOf(
+        AspectRatioFrameLayout.RESIZE_MODE_FIT to strings.aspectFit,
+        AspectRatioFrameLayout.RESIZE_MODE_FILL to strings.aspectFill,
+        AspectRatioFrameLayout.RESIZE_MODE_ZOOM to strings.aspectZoom
+    )
+
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(item.streamUrl) {
+        playerManager.playVideo(item.streamUrl, startPositionMs = if (item.type == MediaType.LIVE) 0L else resumeMs)
+        showOsd = true
+    }
+
+    LaunchedEffect(showOsd, isPlaying) {
+        if (showOsd && isPlaying) {
+            delay(4_500L)
+            showOsd = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    DisposableEffect(item.id) {
+        onDispose {
+            if (item.type != MediaType.LIVE) {
+                val pos = playerManager.player.currentPosition
+                val dur = playerManager.player.duration.coerceAtLeast(0L)
+                if (pos > 3_000L) {
+                    onSaveProgress(item, pos, dur)
+                }
+            }
+        }
+    }
+
+    val currentIdx = channelQueue.indexOfFirst { it.id == item.id }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(focusRequester)
+            .focusable()
+            .onKeyEvent { event ->
+                if (event.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) return@onKeyEvent false
+                when (event.nativeKeyEvent.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        if (!showOsd) showOsd = true else playerManager.togglePlayPause()
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                        if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
+                            onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size])
+                        }
+                        showOsd = true
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                        if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
+                            onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size])
+                        }
+                        showOsd = true
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (item.type != MediaType.LIVE) {
+                            playerManager.player.seekTo((playerManager.player.currentPosition - 15_000L).coerceAtLeast(0L))
+                        }
+                        showOsd = true
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        if (item.type != MediaType.LIVE) {
+                            playerManager.player.seekTo(playerManager.player.currentPosition + 15_000L)
+                        }
+                        showOsd = true
+                        true
+                    }
+                    KeyEvent.KEYCODE_BACK -> {
+                        onBack()
+                        true
+                    }
+                    else -> {
+                        showOsd = true
+                        false
+                    }
+                }
+            }
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    player = playerManager.player
+                    useController = false
+                    keepScreenOn = true
+                    resizeMode = resizeModes[resizeModeIdx].first
+                }
+            },
+            update = { view ->
+                view.resizeMode = resizeModes[resizeModeIdx].first
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        if (isBuffering) {
+            CircularProgressIndicator(
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center).size(48.dp)
+            )
+        }
+
+        if (!streamError.isNullOrBlank()) {
+            GlassSurface(
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                Text(
+                    text = "${strings.reconnecting}\n$streamError",
+                    color = LiquidPalette.GoldAccent,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(18.dp)
+                )
+            }
+        }
+
+        // Liquid Glass Floating OSD Overlay
+        AnimatedVisibility(
+            visible = showOsd,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0x99000000), Color.Transparent, Color.Transparent, Color(0xCC000000))
+                        )
+                    )
+                    .padding(28.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GlassPillButton(label = strings.back, icon = Icons.Rounded.ArrowBack, onClick = onBack)
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(item.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(item.category, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
+                    }
+                }
+
+                Spacer(Modifier.size(1.dp))
+
+                GlassSurface(shape = RoundedCornerShape(28.dp), strong = true, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
+                            GlassPillButton(
+                                label = "",
+                                icon = Icons.Rounded.SkipPrevious,
+                                onClick = { onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size]) }
+                            )
+                        }
+                        GlassPillButton(
+                            label = if (isPlaying) strings.pause else strings.play,
+                            primary = true,
+                            icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            onClick = { playerManager.togglePlayPause() }
+                        )
+                        if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
+                            GlassPillButton(
+                                label = "",
+                                icon = Icons.Rounded.SkipNext,
+                                onClick = { onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size]) }
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        GlassPillButton(
+                            label = resizeModes[resizeModeIdx].second,
+                            icon = Icons.Rounded.AspectRatio,
+                            onClick = { resizeModeIdx = (resizeModeIdx + 1) % resizeModes.size }
+                        )
+                        GlassPillButton(
+                            label = strings.favorites,
+                            icon = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                            onClick = { onToggleFavorite(item.id) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Frosted Liquid Glass squircle emblem -->
+    <path
+        android:pathData="M36,24 L72,24 C78.6,24 84,29.4 84,36 L84,72 C84,78.6 78.6,84 72,84 L36,84 C29.4,84 24,78.6 24,72 L24,36 C24,29.4 29.4,24 36,24 Z"
+        android:strokeWidth="1.6">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="24"
+                android:endX="84"
+                android:endY="84"
+                android:type="linear">
+                <item android:color="#3BFFFFFF" android:offset="0" />
+                <item android:color="#16FFFFFF" android:offset="0.5" />
+                <item android:color="#28FFFFFF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="24"
+                android:startY="24"
+                android:endX="84"
+                android:endY="84"
+                android:type="linear">
+                <item android:color="#CCFFFFFF" android:offset="0" />
+                <item android:color="#40FFFFFF" android:offset="0.55" />
+                <item android:color="#997DD3FC" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Stylized geometric 'B' + integrated play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39,35 L56.5,35 C63.5,35 68,39.2 68,45.2 C68,49.1 65.8,52.2 62.2,53.6 C66.8,54.9 69.8,58.5 69.8,63.3 C69.8,69.8 64.6,73.5 57.2,73.5 L39,73.5 C37.3,73.5 36,72.2 36,70.5 L36,38 C36,36.3 37.3,35 39,35 Z M44.5,42 L44.5,50.8 L54.8,50.8 C58,50.8 59.9,49.1 59.9,46.4 C59.9,43.7 58,42 54.8,42 Z M44.5,57.2 L44.5,66.6 L55.8,66.6 C59.4,66.6 61.5,64.8 61.5,61.9 C61.5,59 59.4,57.2 55.8,57.2 Z" />
+
+    <!-- Accent glowing Play triangle inside lower bowl -->
+    <path android:pathData="M48.5,59.1 L56.2,61.9 L48.5,64.7 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="48.5"
+                android:startY="59"
+                android:endX="56.2"
+                android:endY="64.7"
+                android:type="linear">
+                <item android:color="#38BDF8" android:offset="0" />
+                <item android:color="#A78BFA" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Live dot sparkle top-right -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M74,34m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+</vector>
