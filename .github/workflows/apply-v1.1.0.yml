@@ -1,0 +1,28 @@
+name: Apply v1.1.0 patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply patch and commit to main
+        run: |
+          set -eux
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git apply --exclude=.github/workflows/build-apk.yml --check 0001-v1.1.0-faster-boot-navigation-live-preview-all-categ.patch
+          git apply --exclude=.github/workflows/build-apk.yml 0001-v1.1.0-faster-boot-navigation-live-preview-all-categ.patch
+          rm 0001-v1.1.0-faster-boot-navigation-live-preview-all-categ.patch
+          git add -A
+          git status --short
+          git commit -m "v1.1.0: faster boot/navigation, live preview, all categories, radio background"
+          git push origin HEAD:main
