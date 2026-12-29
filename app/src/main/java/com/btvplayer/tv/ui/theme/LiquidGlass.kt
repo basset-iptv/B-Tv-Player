@@ -204,12 +204,11 @@ fun GlassSurface(
     strong: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val palette = LocalGlassPalette.current
     Box(
         modifier = modifier
             .clip(shape)
-            .background(if (strong) palette.glassStrong else palette.glass)
-            .border(1.dp, palette.stroke, shape),
+            .background(if (strong) LiquidPalette.GlassStrong else LiquidPalette.GlassBase)
+            .border(1.dp, LiquidPalette.GlassRim, shape),
         content = content
     )
 }
