@@ -14,14 +14,17 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Fix backdrop shape, commit, move tag
+      - name: Revert UI/LiquidGlass to v1.0.0, commit, move tag
         run: |
           set -eux
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          sed -i 's/shape = shape/shape = RoundedCornerShape(0.dp)/' app/src/main/java/com/btvplayer/tv/ui/theme/LiquidGlass.kt
+          git fetch --tags --force
+          git checkout v1.0.0 -- app/src/main/java/com/btvplayer/tv/ui/theme/
+          git diff --cached --stat
+          git diff v1.0.0 -- app/src/main/java/com/btvplayer/tv/ui/theme/ || true
           git add -A
-          git commit -m "Fix backdrop border shape reference" || echo "no change"
+          git commit -m "Revert UI/LiquidGlass to v1.0.0 exactly, keep functional v1.1.0 additions" || echo "no change"
           git push origin HEAD:main
           git tag -f v1.1.0
           git push --force origin v1.1.0
