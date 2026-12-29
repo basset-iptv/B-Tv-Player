@@ -27,7 +27,17 @@ jobs:
         with:
           gradle-version: "8.8"
 
+      - name: Restore signing keystore (if secret set)
+        env:
+          BTV_KEYSTORE_B64: ${{ secrets.BTV_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$BTV_KEYSTORE_B64" ]; then mkdir -p keystore && echo "$BTV_KEYSTORE_B64" | base64 -d > keystore/btv-release.jks; fi
+
       - name: Build Debug APK
+        env:
+          BTV_STORE_PASSWORD: ${{ secrets.BTV_STORE_PASSWORD }}
+          BTV_KEY_ALIAS: ${{ secrets.BTV_KEY_ALIAS }}
+          BTV_KEY_PASSWORD: ${{ secrets.BTV_KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
 
       - name: Rename APK artifact
