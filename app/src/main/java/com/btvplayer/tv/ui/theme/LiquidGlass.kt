@@ -101,7 +101,7 @@ fun LiquidGlassBackdrop(content: @Composable BoxScope.() -> Unit) {
                 brush = Brush.linearGradient(
                     listOf(Color(0x55FFFFFF), Color(0x18FFFFFF), Color(0x2DFFFFFF))
                 ),
-                shape = shape
+                shape = RoundedCornerShape(0.dp)
             ),
         content = content
     )
