@@ -29,9 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
@@ -86,46 +83,7 @@ fun BTvTheme(content: @Composable () -> Unit) {
  */
 @Composable
 fun LiquidGlassBackdrop(content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF0B0D17), Color(0xFF141628), Color(0xFF0E101C)),
-                    start = Offset.Zero,
-                    end = Offset(1920f, 1080f)
-                )
-            )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.VioletGlow.copy(alpha = 0.34f), Color.Transparent),
-                    center = Offset(280f, 180f),
-                    radius = 780f
-                )
-            )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.AmberGlow.copy(alpha = 0.24f), Color.Transparent),
-                    center = Offset(1680f, 180f),
-                    radius = 700f
-                )
-            )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.SkyGlow.copy(alpha = 0.26f), Color.Transparent),
-                    center = Offset(1460f, 920f),
-                    radius = 760f
-                )
-            )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.RoseGlow.copy(alpha = 0.22f), Color.Transparent),
-                    center = Offset(340f, 960f),
-                    radius = 680f
-                )
-            ),
-        content = content
-    )
+    Box(modifier = Modifier.fillMaxSize().background(LiquidPalette.DeepNight), content = content)
 }
 
 @Composable
@@ -135,19 +93,11 @@ fun GlassSurface(
     strong: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val bgTop = if (strong) Color(0x2BFFFFFF) else Color(0x1EFFFFFF)
-    val bgBot = if (strong) Color(0x14FFFFFF) else Color(0x0DFFFFFF)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(Color(0x55FFFFFF), Color(0x18FFFFFF), Color(0x2DFFFFFF))
-                ),
-                shape = shape
-            ),
+            .background(if (strong) Color(0xFF1C2030) else Color(0xFF161A28))
+            .border(1.dp, Color(0x33FFFFFF), shape),
         content = content
     )
 }
@@ -166,8 +116,8 @@ fun GlassFocusCard(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (focused) 1.035f else 1f,
-        animationSpec = tween(160),
+        targetValue = if (focused) 1.015f else 1f,
+        animationSpec = tween(80),
         label = "focusScale"
     )
     val borderColor by animateColorAsState(
@@ -176,29 +126,21 @@ fun GlassFocusCard(
             highlighted -> Color(0x88FFFFFF)
             else -> Color(0x28FFFFFF)
         },
-        animationSpec = tween(160),
+        animationSpec = tween(80),
         label = "focusBorder"
     )
-    val bgTop = when {
-        focused -> Color(0x36FFFFFF)
-        highlighted -> Color(0x2AFFFFFF)
-        else -> Color(0x1BFFFFFF)
-    }
-    val bgBot = when {
-        focused -> Color(0x1EFFFFFF)
-        else -> Color(0x0CFFFFFF)
+    val bg = when {
+        focused -> Color(0xFF262C42)
+        highlighted -> Color(0xFF20263A)
+        else -> Color(0xFF161A28)
     }
     val borderWidth: Dp = if (focused) 2.dp else 1.dp
 
     Box(
         modifier = modifier
             .scale(scale)
-            .then(
-                if (focused) Modifier.shadow(14.dp, shape, ambientColor = Color(0x66FFFFFF), spotColor = Color(0x66FFFFFF))
-                else Modifier
-            )
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
+            .background(bg)
             .border(borderWidth, borderColor, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .focusable(interactionSource = interaction),
@@ -216,12 +158,12 @@ fun IosToggleSwitch(
 ) {
     val trackColor by animateColorAsState(
         targetValue = if (checked) LiquidPalette.AppleGreen else Color(0x38FFFFFF),
-        animationSpec = tween(180),
+        animationSpec = tween(100),
         label = "switchTrack"
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 20.dp else 2.dp,
-        animationSpec = tween(180),
+        animationSpec = tween(100),
         label = "switchThumb"
     )
     Box(
@@ -238,7 +180,6 @@ fun IosToggleSwitch(
             modifier = Modifier
                 .offset(x = thumbOffset)
                 .size(22.dp)
-                .shadow(4.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Color.White)
         )
