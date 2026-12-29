@@ -195,3 +195,21 @@ fun IosToggleSwitch(
         )
     }
 }
+
+/** Compatibility wrapper retained for existing screens. */
+@Composable
+fun GlassSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(26.dp),
+    strong: Boolean = false,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val palette = LocalGlassPalette.current
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(if (strong) palette.glassStrong else palette.glass)
+            .border(1.dp, palette.stroke, shape),
+        content = content
+    )
+}
