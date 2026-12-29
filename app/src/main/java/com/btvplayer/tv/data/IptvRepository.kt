@@ -2,6 +2,8 @@ package com.btvplayer.tv.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -42,32 +44,38 @@ class IptvRepository {
         }
     }
 
-    private fun fetchXtreamCatalog(config: PlaylistConfig): CachedCatalog {
+    private suspend fun fetchXtreamCatalog(config: PlaylistConfig): CachedCatalog {
         val base = normalizeServer(config.serverUrl)
         val user = URLEncoder.encode(config.username.trim(), "UTF-8")
         val pass = URLEncoder.encode(config.password.trim(), "UTF-8")
         val api = "$base/player_api.php?username=$user&password=$pass"
 
-        // Fetch category maps safely
-        val liveCatMap = fetchCategoryMap("$api&action=get_live_categories")
-        val vodCatMap = fetchCategoryMap("$api&action=get_vod_categories")
-        val seriesCatMap = fetchCategoryMap("$api&action=get_series_categories")
+        // Parallel fetch (faster QR add): categories + streams concurrently
+        val (liveCatMap, vodCatMap, seriesCatMap, liveRaw, vodRaw, seriesRaw) = coroutineScope {
+            val a = async(Dispatchers.IO) { fetchCategoryMap("$api&action=get_live_categories") }
+            val b = async(Dispatchers.IO) { fetchCategoryMap("$api&action=get_vod_categories") }
+            val c = async(Dispatchers.IO) { fetchCategoryMap("$api&action=get_series_categories") }
+            val d = async(Dispatchers.IO) { runCatching { httpGet("$api&action=get_live_streams") }.getOrDefault("[]") }
+            val e = async(Dispatchers.IO) { runCatching { httpGet("$api&action=get_vod_streams") }.getOrDefault("[]") }
+            val g = async(Dispatchers.IO) { runCatching { httpGet("$api&action=get_series") }.getOrDefault("[]") }
+            Sextuple(a.await(), b.await(), c.await(), d.await(), e.await(), g.await())
+        }
 
         // Live channels
         val liveList = mutableListOf<MediaItem>()
         runCatching {
-            val arr = JSONArray(httpGet("$api&action=get_live_streams"))
+            val arr = JSONArray(liveRaw)
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val id = o.optString("stream_id")
                 val name = o.optString("name", "Channel ${i + 1}")
-                val catId = o.optString("category_id")
+                val catId = categoryIds(o).firstOrNull().orEmpty()
                 val icon = o.optString("stream_icon")
                 liveList.add(
                     MediaItem(
                         id = "live_$id",
                         title = name,
-                        category = liveCatMap[catId] ?: "General",
+                        category = categoryIds(o).mapNotNull { liveCatMap[it] }.distinct().joinToString(" / ").ifBlank { "General" },
                         streamUrl = "$base/live/$user/$pass/$id.m3u8",
                         logoUrl = icon,
                         type = MediaType.LIVE,
@@ -80,7 +88,7 @@ class IptvRepository {
         // Movies (VOD)
         val movies = mutableListOf<MediaItem>()
         runCatching {
-            val arr = JSONArray(httpGet("$api&action=get_vod_streams"))
+            val arr = JSONArray(vodRaw)
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val id = o.optString("stream_id")
@@ -104,7 +112,7 @@ class IptvRepository {
         // Series
         val series = mutableListOf<MediaItem>()
         runCatching {
-            val arr = JSONArray(httpGet("$api&action=get_series"))
+            val arr = JSONArray(seriesRaw)
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val id = o.optString("series_id")
@@ -132,6 +140,7 @@ class IptvRepository {
 
         return CachedCatalog(
             playlistId = config.id,
+            liveCategories = liveCatMap.values.distinct(),
             liveChannels = liveList,
             movies = movies,
             series = series
@@ -242,7 +251,7 @@ class IptvRepository {
             error("No valid streams found in M3U playlist")
         }
 
-        return CachedCatalog(playlistId, live, movies, series)
+        return CachedCatalog(playlistId, live.map { it.category }.distinct(), live, movies, series)
     }
 
     private fun extractAttr(extinf: String, key: String): String {
@@ -257,6 +266,7 @@ class IptvRepository {
 
         return CachedCatalog(
             playlistId = playlistId,
+            liveCategories = listOf("الأفلام / Movies","الرياضة / Sports","الأخبار / News","الوثائقية / Docs"),
             liveChannels = listOf(
                 MediaItem("d1", "Demo Cinema 4K", "الأفلام / Movies", sampleHls, type = MediaType.LIVE, channelNumber = 101, nowPlaying = "عرض تجريبي بدقة عالية", nextPlaying = "البرنامج التالي 23:00"),
                 MediaItem("d2", "Demo Sport HD", "الرياضة / Sports", sampleHls, type = MediaType.LIVE, channelNumber = 102, nowPlaying = "استوديو تجريبي للبث المباشر", nextPlaying = "ملخص المباريات"),
@@ -273,6 +283,14 @@ class IptvRepository {
         )
     }
 
+    private fun categoryIds(o: JSONObject): List<String> {
+        val v = o.opt("category_id") ?: return emptyList()
+        return when (v) {
+            is JSONArray -> (0 until v.length()).map { v.optString(it) }.filter { it.isNotBlank() }
+            else -> v.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }
+        }
+    }
+    private data class Sextuple<A,B,C,D,E,F>(val a:A,val b:B,val c:C,val d:D,val e:E,val f:F)
     private fun demoEpisodes(seriesId: String): List<SeriesEpisode> {
         val sampleMp4 = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
         val sampleMp4Alt = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"

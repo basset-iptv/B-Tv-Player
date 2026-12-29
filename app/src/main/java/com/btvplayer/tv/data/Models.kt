@@ -125,7 +125,8 @@ data class UpdateInfo(
     val versionName: String,
     val apkUrl: String,
     val changelogAr: String = "",
-    val changelogEn: String = ""
+    val changelogEn: String = "",
+    val sha256: String = ""
 )
 
 data class WatchProgress(
@@ -155,6 +156,7 @@ data class AppSettings(
 
 data class CachedCatalog(
     val playlistId: String = "",
+    val liveCategories: List<String> = emptyList(),
     val liveChannels: List<MediaItem> = emptyList(),
     val movies: List<MediaItem> = emptyList(),
     val series: List<MediaItem> = emptyList()

@@ -11,13 +11,24 @@ android {
         applicationId = "com.btvplayer.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("BTV_KEYSTORE") ?: file("../keystore/btv-release.jks").takeIf { it.exists() }?.absolutePath
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("BTV_STORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("BTV_KEY_ALIAS") ?: "btv"
+                keyPassword = System.getenv("BTV_KEY_PASSWORD") ?: ""
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -29,6 +40,9 @@ android {
         debug {
             applicationIdSuffix = ""
             isDebuggable = true
+            if (System.getenv("BTV_KEYSTORE") != null || file("../keystore/btv-release.jks").exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

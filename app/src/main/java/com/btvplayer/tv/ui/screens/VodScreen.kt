@@ -147,7 +147,7 @@ fun VodScreen(
                 value = search,
                 onValueChange = { search = it },
                 placeholder = strings.searchHint,
-                modifier = Modifier.width(200.dp)
+                modifier = Modifier.width(165.dp)
             )
         }
 
@@ -168,7 +168,7 @@ fun VodScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(190.dp)
+                                .height(155.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color(0x2BFFFFFF)),
                             contentAlignment = Alignment.Center
@@ -260,8 +260,8 @@ private fun SeriesDetailView(
             ) {
                 Box(
                     modifier = Modifier
-                        .width(120.dp)
-                        .height(160.dp)
+                        .width(100.dp)
+                        .height(132.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(Color(0x28FFFFFF)),
                     contentAlignment = Alignment.Center

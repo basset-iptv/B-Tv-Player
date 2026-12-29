@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -111,7 +112,8 @@ private fun BTvAppRoot() {
 
     var settings by remember { mutableStateOf(store.loadSettings()) }
     var playlists by remember { mutableStateOf(store.loadPlaylists()) }
-    var catalog by remember { mutableStateOf(store.loadCatalog() ?: CachedCatalog()) }
+    var catalog by remember { mutableStateOf(CachedCatalog()) }
+    LaunchedEffect(Unit) { val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.loadCatalog() }; if (loaded != null && catalog.liveChannels.isEmpty()) catalog = loaded }
     var favorites by remember { mutableStateOf(store.loadFavorites()) }
     var reminders by remember { mutableStateOf(store.loadReminders()) }
     var watchHistory by remember { mutableStateOf(store.loadWatchHistory()) }
@@ -227,8 +229,9 @@ private fun BTvAppRoot() {
         sportsLoading = false
     }
 
-    LaunchedEffect(selectedLeague) {
-        refreshSports(selectedLeague, notifyGoals = false)
+    LaunchedEffect(selectedLeague, currentTab) {
+        if (currentTab == MainTab.SPORTS) refreshSports(selectedLeague, notifyGoals = false)
+        else if (currentTab == MainTab.HOME) { delay(3_000L); refreshSports(selectedLeague, notifyGoals = false) }
     }
 
     // Periodic live score polling every 60 seconds when reminders exist or matches are live
@@ -243,6 +246,7 @@ private fun BTvAppRoot() {
 
     // Optional auto-check for online OTA updates on launch
     LaunchedEffect(Unit) {
+        delay(4_000L)
         if (settings.autoCheckUpdates) {
             updateRepo.checkForUpdate(settings.updateManifestUrl).onSuccess { found ->
                 if (found != null) {
@@ -301,6 +305,7 @@ private fun BTvAppRoot() {
         handleConnectPlaylist(demo)
     }
 
+    BackHandler(enabled = playingItem == null && !showSetup && currentTab != MainTab.HOME) { currentTab = MainTab.HOME }
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         LiquidGlassBackdrop {
             val activeVideo = playingItem
@@ -335,7 +340,9 @@ private fun BTvAppRoot() {
                     },
                     onBack = {
                         playerManager.stop()
+                        val wasLive = playingItem?.type == MediaType.LIVE
                         playingItem = null
+                        if (wasLive) currentTab = MainTab.LIVE
                     }
                 )
             } else if (showSetup) {
@@ -387,6 +394,8 @@ private fun BTvAppRoot() {
                             MainTab.LIVE -> LiveTvScreen(
                                 strings = strings,
                                 channels = catalog.liveChannels,
+                                allCategories = catalog.liveCategories,
+                                playerManager = playerManager,
                                 favorites = favorites,
                                 onToggleFavorite = { id ->
                                     favorites = if (favorites.contains(id)) favorites - id else favorites + id
@@ -551,7 +560,7 @@ private fun BTvAppRoot() {
                                     val url = updateInfo?.apkUrl ?: return@SettingsScreen
                                     scope.launch {
                                         updateProgress = 0
-                                        updateRepo.downloadApk(url) { pct -> updateProgress = pct }
+                                        updateRepo.downloadApk(url, updateInfo?.sha256.orEmpty()) { pct -> updateProgress = pct }
                                             .onSuccess { file ->
                                                 downloadedApk = file
                                                 updateProgress = null

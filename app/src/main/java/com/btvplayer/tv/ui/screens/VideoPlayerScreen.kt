@@ -80,6 +80,7 @@ fun VideoPlayerScreen(
     val streamError by playerManager.error.collectAsState()
 
     var showOsd by remember { mutableStateOf(true) }
+    var lastBackMs by remember { mutableStateOf(0L) }
     var resizeModeIdx by remember { mutableIntStateOf(0) }
     val resizeModes = listOf(
         AspectRatioFrameLayout.RESIZE_MODE_FIT to strings.aspectFit,
@@ -134,14 +135,14 @@ fun VideoPlayerScreen(
                     }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
                         if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
-                            onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size])
+                            onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size])
                         }
                         showOsd = true
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
                         if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
-                            onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size])
+                            onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size])
                         }
                         showOsd = true
                         true
@@ -161,7 +162,8 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_BACK -> {
-                        onBack()
+                        val now = System.currentTimeMillis()
+                        if (now - lastBackMs < 900L) onBack() else { lastBackMs = now; showOsd = true }
                         true
                     }
                     else -> {

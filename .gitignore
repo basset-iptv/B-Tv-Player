@@ -10,3 +10,7 @@ captures/
 .cxx/
 *.keystore
 *.jks
+
+keystore/
+*.jks
+local.properties

@@ -96,52 +96,7 @@ fun LiquidGlassBackdrop(content: @Composable BoxScope.() -> Unit) {
                     end = Offset(1920f, 1080f)
                 )
             )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.VioletGlow.copy(alpha = 0.34f), Color.Transparent),
-                    center = Offset(280f, 180f),
-                    radius = 780f
-                )
-            )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.AmberGlow.copy(alpha = 0.24f), Color.Transparent),
-                    center = Offset(1680f, 180f),
-                    radius = 700f
-                )
-            )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.SkyGlow.copy(alpha = 0.26f), Color.Transparent),
-                    center = Offset(1460f, 920f),
-                    radius = 760f
-                )
-            )
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(LiquidPalette.RoseGlow.copy(alpha = 0.22f), Color.Transparent),
-                    center = Offset(340f, 960f),
-                    radius = 680f
-                )
-            ),
-        content = content
-    )
-}
-
-@Composable
-fun GlassSurface(
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
-    strong: Boolean = false,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val bgTop = if (strong) Color(0x2BFFFFFF) else Color(0x1EFFFFFF)
-    val bgBot = if (strong) Color(0x14FFFFFF) else Color(0x0DFFFFFF)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
-            .border(
+                                                            .border(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     listOf(Color(0x55FFFFFF), Color(0x18FFFFFF), Color(0x2DFFFFFF))
@@ -166,8 +121,8 @@ fun GlassFocusCard(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (focused) 1.035f else 1f,
-        animationSpec = tween(160),
+        targetValue = if (focused) 1.015f else 1f,
+        animationSpec = tween(80),
         label = "focusScale"
     )
     val borderColor by animateColorAsState(
@@ -176,7 +131,7 @@ fun GlassFocusCard(
             highlighted -> Color(0x88FFFFFF)
             else -> Color(0x28FFFFFF)
         },
-        animationSpec = tween(160),
+        animationSpec = tween(80),
         label = "focusBorder"
     )
     val bgTop = when {
@@ -193,10 +148,6 @@ fun GlassFocusCard(
     Box(
         modifier = modifier
             .scale(scale)
-            .then(
-                if (focused) Modifier.shadow(14.dp, shape, ambientColor = Color(0x66FFFFFF), spotColor = Color(0x66FFFFFF))
-                else Modifier
-            )
             .clip(shape)
             .background(Brush.verticalGradient(listOf(bgTop, bgBot)))
             .border(borderWidth, borderColor, shape)

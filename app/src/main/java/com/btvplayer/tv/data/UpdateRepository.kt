@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 class UpdateRepository(private val context: Context) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
 
@@ -45,14 +45,15 @@ class UpdateRepository(private val context: Context) {
                         versionName = o.optString("versionName", "v$code"),
                         apkUrl = o.optString("apkUrl"),
                         changelogAr = o.optString("changelogAr"),
-                        changelogEn = o.optString("changelogEn")
+                        changelogEn = o.optString("changelogEn"),
+                        sha256 = o.optString("sha256")
                     )
                 }
             }
         }
     }
 
-    suspend fun downloadApk(apkUrl: String, onProgress: (Int) -> Unit): Result<File> =
+    suspend fun downloadApk(apkUrl: String, expectedSha256: String = "", onProgress: (Int) -> Unit): Result<File> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -84,6 +85,12 @@ class UpdateRepository(private val context: Context) {
                             output.flush()
                         }
                     }
+                }
+                if (expectedSha256.isNotBlank()) {
+                    val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    target.inputStream().use { inp -> val b = ByteArray(64 * 1024); var r: Int; while (inp.read(b).also { r = it } != -1) digest.update(b, 0, r) }
+                    val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                    if (!actual.equals(expectedSha256, true)) { target.delete(); error("SHA-256 mismatch") }
                 }
                 target
             }

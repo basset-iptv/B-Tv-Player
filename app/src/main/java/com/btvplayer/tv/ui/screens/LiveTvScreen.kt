@@ -39,6 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.ui.PlayerView
+import com.btvplayer.tv.player.TvPlayerManager
 import coil.compose.AsyncImage
 import com.btvplayer.tv.data.MediaItem
 import com.btvplayer.tv.ui.components.GlassPillButton
@@ -52,6 +55,8 @@ import com.btvplayer.tv.ui.theme.LiquidPalette
 fun LiveTvScreen(
     strings: AppStrings,
     channels: List<MediaItem>,
+    allCategories: List<String> = emptyList(),
+    playerManager: TvPlayerManager? = null,
     favorites: Set<String>,
     onToggleFavorite: (String) -> Unit,
     onPlayFullscreen: (MediaItem, List<MediaItem>) -> Unit,
@@ -75,7 +80,7 @@ fun LiveTvScreen(
     }
 
     val categories = remember(channels, strings.all, strings.favorites) {
-        listOf(strings.all, strings.favorites) + channels.map { it.category }.distinct().sorted()
+        listOf(strings.all, strings.favorites) + (allCategories + channels.flatMap { it.category.split(" / ") }).map { it.trim() }.filter { it.isNotBlank() }.distinct()
     }
     var selectedCategory by remember { mutableStateOf(strings.all) }
     var search by remember { mutableStateOf("") }
@@ -85,7 +90,7 @@ fun LiveTvScreen(
             val catOk = when (selectedCategory) {
                 strings.all -> true
                 strings.favorites -> favorites.contains(ch.id)
-                else -> ch.category == selectedCategory
+                else -> ch.category.split(" / ").map { it.trim() }.contains(selectedCategory)
             }
             val searchOk = search.isBlank() || ch.title.contains(search, ignoreCase = true)
             catOk && searchOk
@@ -93,18 +98,19 @@ fun LiveTvScreen(
     }
 
     var focusedChannel by remember(filtered) { mutableStateOf(filtered.firstOrNull()) }
+    var previewChannel by remember { mutableStateOf<MediaItem?>(null) }
 
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Categories Column
         GlassSurface(
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier
-                .width(190.dp)
+                .width(160.dp)
                 .fillMaxHeight()
         ) {
             LazyColumn(
@@ -155,7 +161,12 @@ fun LiveTvScreen(
                         GlassFocusCard(
                             onClick = {
                                 focusedChannel = ch
-                                onPlayFullscreen(ch, filtered)
+                                if (previewChannel?.id == ch.id) {
+                                    onPlayFullscreen(ch, filtered)
+                                } else {
+                                    previewChannel = ch
+                                    playerManager?.playVideo(ch.streamUrl)
+                                }
                             },
                             shape = RoundedCornerShape(18.dp),
                             highlighted = isSel,
@@ -229,7 +240,7 @@ fun LiveTvScreen(
                 shape = RoundedCornerShape(28.dp),
                 strong = true,
                 modifier = Modifier
-                    .width(290.dp)
+                    .width(250.dp)
                     .fillMaxHeight()
             ) {
                 Column(
@@ -239,17 +250,19 @@ fun LiveTvScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(150.dp)
+                            .height(130.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(Color(0x45000000)),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (sel.logoUrl.isNotBlank()) {
+                        if (previewChannel?.id == sel.id && playerManager != null) {
+                            AndroidView(factory = { ctx -> PlayerView(ctx).apply { player = playerManager.player; useController = false } }, modifier = Modifier.fillMaxSize())
+                        } else if (sel.logoUrl.isNotBlank()) {
                             AsyncImage(
                                 model = sel.logoUrl,
                                 contentDescription = sel.title,
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(96.dp)
+                                modifier = Modifier.size(72.dp)
                             )
                         } else {
                             Icon(Icons.Rounded.LiveTv, contentDescription = null, tint = Color.White, modifier = Modifier.size(48.dp))

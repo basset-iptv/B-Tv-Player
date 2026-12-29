@@ -69,8 +69,8 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Hero Liquid Glass Card
         item {
@@ -87,7 +87,7 @@ fun HomeScreen(
                                 listOf(Color(0x457C3AED), Color(0x180EA5E9), Color(0x30F97316))
                             )
                         )
-                        .padding(26.dp),
+                        .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -170,7 +170,7 @@ fun HomeScreen(
                         GlassFocusCard(
                             onClick = { onNavigate(MainTab.SPORTS) },
                             shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.width(270.dp)
+                            modifier = Modifier.width(220.dp)
                         ) {
                             Column(
                                 modifier = Modifier.padding(18.dp),
@@ -253,7 +253,7 @@ fun HomeScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 QuickGlassTile(
                     title = strings.tabLive,
@@ -302,20 +302,20 @@ fun HomeScreen(
                 )
             }
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(watchHistory.take(10), key = { it.itemId }) { prog ->
                         val ratio = if (prog.durationMs > 0L) {
                             (prog.positionMs.toFloat() / prog.durationMs.toFloat()).coerceIn(0.05f, 1f)
                         } else 0.1f
                         GlassFocusCard(
                             onClick = { onResumeItem(prog) },
-                            modifier = Modifier.width(210.dp)
+                            modifier = Modifier.width(170.dp)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(106.dp)
+                                        .height(84.dp)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(Color(0x33FFFFFF)),
                                     contentAlignment = Alignment.BottomStart

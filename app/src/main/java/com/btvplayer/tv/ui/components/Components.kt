@@ -95,7 +95,7 @@ fun FloatingGlassNavBar(
     LaunchedEffect(Unit) {
         while (true) {
             clock = formatClock()
-            delay(30_000L)
+            delay(60_000L)
         }
     }
 
@@ -112,7 +112,7 @@ fun FloatingGlassNavBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -206,7 +206,7 @@ private fun GlassNavTabPill(
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .focusable(interactionSource = interaction)
-            .padding(horizontal = 13.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -214,7 +214,7 @@ private fun GlassNavTabPill(
         Text(
             text = label,
             color = fg,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }
