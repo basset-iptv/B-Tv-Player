@@ -181,6 +181,15 @@ private fun BTvAppRoot() {
         playerManager.setQuality(settings.videoQuality.maxHeight, settings.videoQuality.maxBitrate)
     }
 
+    // Going fullscreen closes any open popup so nothing is left floating over the video.
+    LaunchedEffect(playingItem) {
+        if (playingItem != null) {
+            showDataPopup = false
+            showWeatherPopup = false
+            showVoiceHint = false
+        }
+    }
+
     LaunchedEffect(showWeatherPopup, settings.weatherCityId) {
         if (showWeatherPopup) {
             weatherLoading = true
