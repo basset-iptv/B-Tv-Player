@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -434,6 +436,43 @@ fun BootStartHelpPopup(
                     onClick = onOpenSettings
                 )
                 GlassPillButton(label = ar(language, "تمام", "Got it"), onClick = onClose)
+            }
+        }
+    }
+}
+
+/** Calendar-style day picker for Sports: any day from a month back to a month ahead. */
+@Composable
+fun SportsDayPickerPopup(
+    language: AppLanguage,
+    selectedOffset: Int,
+    onSelect: (Int) -> Unit,
+    onClose: () -> Unit
+) {
+    GlassSheet(title = ar(language, "اختار اليوم", "Pick a day"), onClose = onClose) {
+        val isArabic = language == AppLanguage.AR
+        val dayFormat = java.text.SimpleDateFormat(
+            if (isArabic) "EEEE d MMMM" else "EEEE d MMMM",
+            if (isArabic) java.util.Locale("ar") else java.util.Locale.US
+        )
+        val todayMs = System.currentTimeMillis()
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(430.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items((30 downTo -30).toList()) { offset ->
+                val date = java.util.Date(todayMs + offset * 86_400_000L)
+                val suffix = if (offset == 0) ar(language, "  •  النهارده", "  •  Today") else ""
+                GlassPillButton(
+                    label = dayFormat.format(date) + suffix,
+                    primary = offset == selectedOffset,
+                    onClick = {
+                        onSelect(offset)
+                        onClose()
+                    }
+                )
             }
         }
     }

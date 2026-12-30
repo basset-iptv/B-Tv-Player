@@ -180,15 +180,12 @@ fun LiveTvScreen(
                         var pressedAt by remember(ch.id) { mutableStateOf(0L) }
                         GlassFocusCard(
                             onClick = {
-                                val now = System.currentTimeMillis()
-                                val isDouble = now - lastPressMs in 1..500
-                                lastPressMs = now
                                 focusedChannel = ch
-                                if (isDouble) {
-                                    // double press: straight to fullscreen
+                                if (previewChannel?.id == ch.id) {
+                                    // second press on the channel already in the mini player: fullscreen
                                     onPlayFullscreen(ch, filtered)
                                 } else {
-                                    // single press: play it in the mini player
+                                    // first press: play it in the mini player
                                     previewChannel = ch
                                     playerManager?.playVideo(ch.streamUrl)
                                 }

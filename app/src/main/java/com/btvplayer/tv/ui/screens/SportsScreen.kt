@@ -60,6 +60,7 @@ fun SportsScreen(
     onSelectLeague: (LeagueKey) -> Unit,
     dayOffset: Int,
     onDayChange: (Int) -> Unit,
+    onOpenDayPicker: () -> Unit,
     language: AppLanguage,
     onToggleReminder: (MatchItem) -> Unit,
     onRefresh: () -> Unit,
@@ -113,26 +114,22 @@ fun SportsScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val isArabic = language == AppLanguage.AR
-            listOf(
-                -1 to (if (isArabic) "أمس" else "Yesterday"),
-                0 to (if (isArabic) "اليوم" else "Today"),
-                1 to (if (isArabic) "غدًا" else "Tomorrow")
-            ).forEach { (offset, label) ->
+            val dayFormat = java.text.SimpleDateFormat(
+                if (isArabic) "EEEE d MMMM" else "EEE d MMMM",
+                if (isArabic) java.util.Locale("ar") else java.util.Locale.US
+            )
+            val dayLabel = dayFormat.format(
+                java.util.Date(System.currentTimeMillis() + dayOffset * 86_400_000L)
+            )
+            GlassPillButton(label = "◀", onClick = { onDayChange((dayOffset - 1).coerceAtLeast(-30)) })
+            GlassPillButton(label = dayLabel, primary = true, onClick = onOpenDayPicker)
+            GlassPillButton(label = "▶", onClick = { onDayChange((dayOffset + 1).coerceAtMost(30)) })
+            if (dayOffset != 0) {
                 GlassPillButton(
-                    label = label,
-                    primary = dayOffset == offset,
-                    onClick = { onDayChange(offset) }
+                    label = if (isArabic) "النهارده" else "Today",
+                    onClick = { onDayChange(0) }
                 )
             }
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = java.text.SimpleDateFormat(
-                    if (isArabic) "EEEE d MMMM" else "EEE d MMM",
-                    if (isArabic) java.util.Locale("ar") else java.util.Locale.US
-                ).format(java.util.Date(System.currentTimeMillis() + dayOffset * 86_400_000L)),
-                color = LiquidPalette.TextSecondary,
-                fontSize = 13.sp
-            )
         }
 
         if (loading && matches.isEmpty()) {
