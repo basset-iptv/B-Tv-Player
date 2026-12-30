@@ -1,5 +1,7 @@
 package com.btvplayer.tv.data
 
+import com.btvplayer.tv.ui.theme.ThemeKey
+
 enum class AppLanguage(val code: String) {
     AR("ar"),
     EN("en")
@@ -165,7 +167,9 @@ data class AppSettings(
     // v1.5.0 additions (defaulted, so settings stored by older versions keep working)
     val homeSectionOrder: List<HomeSection> = HomeSection.defaultOrder,
     val hiddenHomeSections: List<HomeSection> = emptyList(),
-    val bufferPreset: BufferPreset = BufferPreset.MEDIUM
+    val bufferPreset: BufferPreset = BufferPreset.MEDIUM,
+    // v1.6.0 additions
+    val theme: ThemeKey = ThemeKey.default
 )
 
 /** Blocks on the home screen that the user can show, hide and reorder from Settings. */
