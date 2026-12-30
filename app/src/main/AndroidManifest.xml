@@ -52,6 +52,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alerts.InstallResultReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".alerts.BootReceiver"
             android:enabled="true"
             android:exported="false">
