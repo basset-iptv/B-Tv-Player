@@ -2,7 +2,7 @@ name: Build B Tv Player APK
 
 on:
   push:
-    branches: [ main, 'perf/**' ]
+    branches: [ main, 'perf/**', 'feat/**' ]
     tags: [ "v*" ]
   workflow_dispatch:
 
