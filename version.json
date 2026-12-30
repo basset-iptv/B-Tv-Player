@@ -1,8 +1,8 @@
 {
-  "versionCode": 30,
-  "versionName": "1.7.15",
+  "versionCode": 31,
+  "versionName": "1.7.16",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "e173c42b8b2ca2e5660aac3c0d6d8ae67c7825540975ed9f2c7fc90e37319e6d",
-  "changelogAr": "تحديث ١.٧.١٥: إصلاح قايمة الخيارات. الشريط بقى بياخد التركيز — سهم يمين يفتحه، فوق/تحت جواه، OK ينفّذ، Back أو شمال يقفله، ومابقاش يغيّر القنوات وهو مفتوح. مابقاش يركب على البانر. في الأفلام والمسلسلات سهم تحت بينزّل التركيز على الشريط السفلي فأزراره بقت بتتوصل. والقاعدة: في البث المباشر يمين/شمال مابيفتحوش الشرايط إلا والبائب مختفي، وفي الأفلام سهم فوق مابيفتحش الخيارات إلا والشريط السفلي مختفي.",
-  "changelogEn": "1.7.15: options strip fix. The strip now takes focus — RIGHT opens it, up/down move inside it, OK acts, Back or LEFT closes it, and it no longer zaps channels while open. It no longer overlaps the banner. In movies and series DOWN puts focus on the bottom bar so its buttons are reachable. And the rule: in live TV LEFT/RIGHT only open the side panels while the banner is hidden, and in movies UP only opens the options strip while the bottom bar is hidden."
+  "sha256": "5f000c9bb5c4146dbc76023374b709c0731b223c43ff34def841e89c622fffb7",
+  "changelogAr": "تحديث ١.٧.١٦: البانر رجع تحت الشاشة ومابقاش يطلع في النص، ورسالة خطأ المصدر مابقتش تركب عليه. أزرار البانر بتتوصل بالريموت في البث المباشر: دوسة OK بتطلّع البانر، ودوسة OK تانية بتحط التركيز على أول زرار، وبعدها يمين/شمال بين الأزرار وOK ينفّذ وBack يخرج، وفوق/تحت لسه بيغيّروا القناة طول ما البانر مش متحدد. والشرايط الجانبية بقت شبه مصمتة فالنص مقروء فوق أي صورة.",
+  "changelogEn": "1.7.16: the banner is back at the bottom of the screen instead of appearing mid-screen, and the source-error message no longer sits on it. The banner's buttons are reachable with the remote in live TV: OK shows the banner, a second OK puts focus on its first button, then left/right move between the buttons, OK acts and Back leaves, while up/down still zap channels when the banner is not focused. The side panels are near-opaque so the text reads over any picture."
 }
