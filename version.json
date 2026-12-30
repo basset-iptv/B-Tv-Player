@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "1.7.14",
+  "versionCode": 30,
+  "versionName": "1.7.15",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "2a8dacb7338dac1ca9953d18af0707c52fb5c075d9c34cdd686e418708c26089",
-  "changelogAr": "تحديث ١.٧.١٤: قايمة الخيارات بقت شريط رفيع بطول الشاشة على اليمين بنفس شفافية البانر، وكل بند بيفتح اختياراته. في البث المباشر سهم اليمين بيفتحه على طول حتى والبائب ظاهر، وفي الأفلام والمسلسلات سهم فوق بيفتحه عشان يمين وشمال يفضلوا للتقديم. البانر أصغر وصف واحد فيه الاسم والأزرار وسطر البرنامج تحته والشعار من غير إطار، وكل أزراره بتوصلها بالريموت. لستة القنوات بنفس شفافية البانر والصف المختار واضح. وشريط التقدم أكبر وبيوضح المتبقي والنسبة والتقديم بيتسارع مع الضغط.",
-  "changelogEn": "1.7.14: the options are now a slim full-height strip on the right with the banner's transparency, and each item opens its own choices. In live the right arrow opens it at once, even over the banner; in movies and series the up arrow opens it so left/right stay for seeking. The banner is smaller, one row with the name and the controls together, the programme line underneath and a frameless logo, and every button is reachable with the remote. The channel list matches the banner's transparency with a clearly readable focused row, and the VOD bar is larger with remaining time, percentage and accelerating skips."
+  "sha256": "e173c42b8b2ca2e5660aac3c0d6d8ae67c7825540975ed9f2c7fc90e37319e6d",
+  "changelogAr": "تحديث ١.٧.١٥: إصلاح قايمة الخيارات. الشريط بقى بياخد التركيز — سهم يمين يفتحه، فوق/تحت جواه، OK ينفّذ، Back أو شمال يقفله، ومابقاش يغيّر القنوات وهو مفتوح. مابقاش يركب على البانر. في الأفلام والمسلسلات سهم تحت بينزّل التركيز على الشريط السفلي فأزراره بقت بتتوصل. والقاعدة: في البث المباشر يمين/شمال مابيفتحوش الشرايط إلا والبائب مختفي، وفي الأفلام سهم فوق مابيفتحش الخيارات إلا والشريط السفلي مختفي.",
+  "changelogEn": "1.7.15: options strip fix. The strip now takes focus — RIGHT opens it, up/down move inside it, OK acts, Back or LEFT closes it, and it no longer zaps channels while open. It no longer overlaps the banner. In movies and series DOWN puts focus on the bottom bar so its buttons are reachable. And the rule: in live TV LEFT/RIGHT only open the side panels while the banner is hidden, and in movies UP only opens the options strip while the bottom bar is hidden."
 }
