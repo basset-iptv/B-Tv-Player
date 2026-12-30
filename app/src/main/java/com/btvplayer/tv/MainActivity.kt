@@ -34,6 +34,7 @@ import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.AppSettings
 import com.btvplayer.tv.data.CacheManager
+import com.btvplayer.tv.data.CacheManager
 import com.btvplayer.tv.data.CachedCatalog
 import com.btvplayer.tv.data.DataUsageInfo
 import com.btvplayer.tv.data.ExtrasRepository
@@ -154,6 +155,7 @@ private fun BTvAppRoot() {
 
     // Sports state
     var selectedLeague by remember { mutableStateOf(settings.preferredLeagues.firstOrNull() ?: LeagueKey.EGYPT) }
+    var sportsDayOffset by remember { mutableIntStateOf(0) }
     var matches by remember { mutableStateOf<List<MatchItem>>(emptyList()) }
     var sportsLoading by remember { mutableStateOf(false) }
     val previousScores = remember { mutableMapOf<String, Pair<Int, Int>>() }
@@ -173,6 +175,9 @@ private fun BTvAppRoot() {
     // Dynamic Island global toast
     var activeAlert by remember { mutableStateOf<DynamicAlert?>(null) }
 
+    // Cache size shown in Settings
+    var cacheSizeBytes by remember { mutableStateOf(0L) }
+
     val strings = stringsFor(settings.language)
     val layoutDir = if (settings.language == AppLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -180,6 +185,18 @@ private fun BTvAppRoot() {
 
     LaunchedEffect(settings.videoQuality) {
         playerManager.setQuality(settings.videoQuality.maxHeight, settings.videoQuality.maxBitrate)
+    }
+
+    LaunchedEffect(settings.bufferPreset) {
+        playerManager.applyBufferPreset(settings.bufferPreset)
+    }
+
+    LaunchedEffect(currentTab) {
+        if (currentTab == MainTab.SETTINGS) {
+            cacheSizeBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                CacheManager.sizeBytes(context)
+            }
+        }
     }
 
     // Going fullscreen closes any open popup so nothing is left floating over the video.
@@ -276,7 +293,7 @@ private fun BTvAppRoot() {
     // Load matches helper + live goal detection!
     suspend fun refreshSports(league: LeagueKey, notifyGoals: Boolean) {
         sportsLoading = true
-        val fetched = sportsRepo.fetchMatches(settings, league)
+        val fetched = sportsRepo.fetchMatches(settings, league, sportsDayOffset)
         if (notifyGoals && settings.goalPopupEnabled) {
             fetched.forEach { m ->
                 val h = m.homeScore
@@ -311,7 +328,7 @@ private fun BTvAppRoot() {
         sportsLoading = false
     }
 
-    LaunchedEffect(selectedLeague, currentTab, settings.preferredLeagues) {
+    LaunchedEffect(selectedLeague, currentTab, settings.preferredLeagues, sportsDayOffset) {
         if (currentTab == MainTab.SPORTS) {
             refreshSports(selectedLeague, notifyGoals = false)
         } else if (currentTab == MainTab.HOME) {
@@ -326,7 +343,7 @@ private fun BTvAppRoot() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(60_000L)
-            if (matches.any { it.status == MatchStatus.LIVE } || reminders.isNotEmpty()) {
+            if (sportsDayOffset == 0 && (matches.any { it.status == MatchStatus.LIVE } || reminders.isNotEmpty())) {
                 refreshSports(selectedLeague, notifyGoals = true)
             }
         }
@@ -481,7 +498,9 @@ private fun BTvAppRoot() {
                                         logoUrl = hist.logoUrl,
                                         type = hist.type
                                     )
-                                }
+                                },
+                                homeSectionOrder = settings.homeSectionOrder,
+                                hiddenHomeSections = settings.hiddenHomeSections
                             )
 
                             MainTab.LIVE -> LiveTvScreen(
@@ -553,6 +572,9 @@ private fun BTvAppRoot() {
                                 matches = matches,
                                 reminders = reminders,
                                 loading = sportsLoading,
+                                dayOffset = sportsDayOffset,
+                                onDayChange = { sportsDayOffset = it },
+                                language = settings.language,
                                 onSelectLeague = {
                                     selectedLeague = it
                                     persistSettings(settings.copy(preferredLeagues = listOf(it)))
@@ -672,6 +694,7 @@ private fun BTvAppRoot() {
                                     downloadedApk?.let { updateRepo.launchInstaller(it) }
                                 },
                                 onOpenSetup = { showSetup = true },
+                                cacheSizeBytes = cacheSizeBytes,
                                 onClearCache = {
                                     // Only the app cache (images, temporary files). The subscription,
                                     // logins, favourites and settings are never touched here.
