@@ -101,6 +101,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Read the picked theme before the first frame so a restart opens in the right theme.
+        ThemeState.current.value = LocalStore(this).loadTheme()
+
         setContent {
             BTvTheme(theme = ThemeState.current.value) {
                 BTvAppRoot()
@@ -138,7 +141,7 @@ private fun BTvAppRoot() {
         onDispose { playerManager.release() }
     }
 
-    var settings by remember { mutableStateOf(store.loadSettings()) }
+    var settings by remember { mutableStateOf(store.loadSettings().copy(theme = store.loadTheme())) }
     var playlists by remember { mutableStateOf(store.loadPlaylists()) }
     var catalog by remember { mutableStateOf(CachedCatalog()) }
     LaunchedEffect(Unit) { val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.loadCatalog() }; if (loaded != null && catalog.liveChannels.isEmpty()) catalog = loaded }
@@ -436,6 +439,10 @@ private fun BTvAppRoot() {
     fun persistSettings(updated: AppSettings) {
         settings = updated
         store.saveSettings(updated)
+        if (updated.theme != ThemeState.current.value) {
+            ThemeState.current.value = updated.theme
+        }
+        store.saveTheme(updated.theme)
     }
 
     fun handleConnectPlaylist(config: PlaylistConfig) {
