@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
 import com.btvplayer.tv.alerts.AlertBus
 import com.btvplayer.tv.alerts.ReminderScheduler
+import com.btvplayer.tv.alerts.AlertSound
 import com.btvplayer.tv.alerts.SportsNotifier
 import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
@@ -401,6 +402,13 @@ private fun BTvAppRoot() {
     LaunchedEffect(Unit) {
         AlertBus.alerts.collect { alert ->
             activeAlert = alert
+            // The island is our own drawing, so its sound has to come from us; a goal or reminder
+            // is heard even while a channel is playing on the media stream.
+            if (settings.reminderSoundEnabled &&
+                (alert.kind == AlertKind.REMINDER || alert.kind == AlertKind.GOAL)
+            ) {
+                AlertSound.play(context)
+            }
             delay(4_500L)
             if (activeAlert?.id == alert.id) {
                 activeAlert = null
