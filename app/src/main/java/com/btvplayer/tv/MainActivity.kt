@@ -50,6 +50,7 @@ import com.btvplayer.tv.data.MatchItem
 import com.btvplayer.tv.data.MatchStatus
 import com.btvplayer.tv.data.MediaItem
 import com.btvplayer.tv.data.MediaType
+import com.btvplayer.tv.data.PickedMatch
 import com.btvplayer.tv.data.PlaylistConfig
 import com.btvplayer.tv.data.PlaylistType
 import com.btvplayer.tv.data.RadioRepository
@@ -176,6 +177,7 @@ private fun BTvAppRoot() {
     LaunchedEffect(Unit) { val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.loadCatalog() }; if (loaded != null && catalog.liveChannels.isEmpty()) catalog = loaded }
     var favorites by remember { mutableStateOf(store.loadFavorites()) }
     var reminders by remember { mutableStateOf(store.loadReminders()) }
+    var pickedMatches by remember { mutableStateOf(store.loadPickedMatches()) }
     var watchHistory by remember { mutableStateOf(store.loadWatchHistory()) }
     var customStations by remember { mutableStateOf(store.loadCustomStations()) }
     var directoryStations by remember { mutableStateOf(radioRepo.builtInEgyptianStations()) }
@@ -428,6 +430,24 @@ private fun BTvAppRoot() {
             }
         }
         matches = fetched
+        // Keep the home ticker fresh: a pick that plays today takes its live score, a pick from
+        // another day keeps what it was stored with.
+        val byId = fetched.associateBy { it.id }
+        if (pickedMatches.any { byId.containsKey(it.id) }) {
+            pickedMatches = pickedMatches.map { pick ->
+                val live = byId[pick.id] ?: return@map pick
+                pick.copy(
+                    homeScore = live.homeScore,
+                    awayScore = live.awayScore,
+                    status = live.status,
+                    minuteLabel = live.minuteLabel,
+                    displayTime = live.displayTime,
+                    homeBadge = pick.homeBadge.ifBlank { live.homeBadge },
+                    awayBadge = pick.awayBadge.ifBlank { live.awayBadge }
+                )
+            }
+            store.savePickedMatches(pickedMatches)
+        }
         sportsLoading = false
     }
 
@@ -603,6 +623,16 @@ private fun BTvAppRoot() {
                                         type = hist.type
                                     )
                                 },
+                                pickedMatches = pickedMatches,
+                                favorites = favorites,
+                                onPlayChannel = { channel ->
+                                    playingQueue = emptyList()
+                                    playingItem = channel
+                                },
+                                onPlayMovie = { movie ->
+                                    playingQueue = emptyList()
+                                    playingItem = movie
+                                },
                                 homeSectionOrder = settings.homeSectionOrder,
                                 hiddenHomeSections = settings.hiddenHomeSections
                             )
@@ -688,6 +718,26 @@ private fun BTvAppRoot() {
                                     val enabled = !reminders.contains(match.id)
                                     reminders = if (enabled) reminders + match.id else reminders - match.id
                                     store.saveReminders(reminders)
+                                    pickedMatches = if (enabled) {
+                                        (pickedMatches.filterNot { it.id == match.id } + PickedMatch(
+                                            id = match.id,
+                                            league = match.league,
+                                            isCup = match.isCup,
+                                            homeTeam = match.homeTeam,
+                                            awayTeam = match.awayTeam,
+                                            homeBadge = match.homeBadge,
+                                            awayBadge = match.awayBadge,
+                                            kickoffEpochMs = match.kickoffEpochMs,
+                                            homeScore = match.homeScore,
+                                            awayScore = match.awayScore,
+                                            status = match.status,
+                                            minuteLabel = match.minuteLabel,
+                                            displayTime = match.displayTime
+                                        )).sortedBy { it.kickoffEpochMs }
+                                    } else {
+                                        pickedMatches.filterNot { it.id == match.id }
+                                    }
+                                    store.savePickedMatches(pickedMatches)
                                     if (enabled) {
                                         ReminderScheduler.scheduleFiveMinutesBefore(context, match, settings.language)
                                         AlertBus.emit(
