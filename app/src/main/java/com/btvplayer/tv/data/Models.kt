@@ -161,8 +161,37 @@ data class AppSettings(
     val pinnedChannelIds: List<String> = emptyList(),
     val dataMonthBytes: Long = 0L,
     val dataMonthKey: String = "",
-    val dataLastTotalBytes: Long = 0L
+    val dataLastTotalBytes: Long = 0L,
+    // v1.5.0 additions (defaulted, so settings stored by older versions keep working)
+    val homeSectionOrder: List<HomeSection> = HomeSection.defaultOrder,
+    val hiddenHomeSections: List<HomeSection> = emptyList(),
+    val bufferPreset: BufferPreset = BufferPreset.MEDIUM
 )
+
+/** Blocks on the home screen that the user can show, hide and reorder from Settings. */
+enum class HomeSection(val labelAr: String, val labelEn: String) {
+    HERO("البطاقة الرئيسية", "Hero card"),
+    QUICK("الوصول السريع", "Quick access"),
+    CONTINUE("متابعة المشاهدة", "Continue watching");
+
+    companion object {
+        val defaultOrder: List<HomeSection> = listOf(HERO, QUICK, CONTINUE)
+    }
+}
+
+/** ExoPlayer buffer presets, used by the playback settings. */
+enum class BufferPreset(
+    val labelAr: String,
+    val labelEn: String,
+    val minBufferMs: Int,
+    val playbackMs: Int,
+    val afterRebufferMs: Int,
+    val maxBufferMs: Int
+) {
+    SMALL("سريع", "Fast start", 15_000, 1_500, 2_500, 30_000),
+    MEDIUM("متوازن", "Balanced", 30_000, 2_500, 5_000, 60_000),
+    LARGE("ثابت", "Steady", 60_000, 5_000, 10_000, 120_000)
+}
 
 enum class VideoQuality(val labelAr: String, val labelEn: String, val maxHeight: Int, val maxBitrate: Int) {
     AUTO("تلقائي", "Auto", 0, 0),
