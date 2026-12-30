@@ -2,6 +2,8 @@ package com.btvplayer.tv.data
 
 import android.content.Context
 import android.content.Intent
+import android.app.PendingIntent
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -117,6 +119,73 @@ class UpdateRepository(private val context: Context) {
     fun cachedUpdateFile(): File? {
         val f = File(File(context.cacheDir, "updates"), "BTvPlayer-update.apk")
         return if (f.exists() && f.length() > 1_000_000L) f else null
+    }
+
+    /** What happened when the app asked the system to install the downloaded update. */
+    enum class InstallAttempt { STARTED, NEEDS_PERMISSION, NO_INSTALLER, FILE_MISSING }
+
+    /**
+     * Install the update by every route the box might accept, and say which one applied so the screen
+     * can explain a refusal instead of going silent. A package-installer session comes first because
+     * it still works on boxes where no app answers an "open this APK" intent.
+     */
+    fun installUpdate(apkFile: File): InstallAttempt {
+        if (!apkFile.exists() || apkFile.length() < 1_000_000L) return InstallAttempt.FILE_MISSING
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            runCatching { openInstallPermissionScreen() }
+            return InstallAttempt.NEEDS_PERMISSION
+        }
+        if (runCatching { installWithSession(apkFile) }.getOrDefault(false)) return InstallAttempt.STARTED
+        if (runCatching { launchInstaller(apkFile) }.getOrDefault(false)) return InstallAttempt.STARTED
+        if (runCatching { launchLegacyInstaller(apkFile) }.getOrDefault(false)) return InstallAttempt.STARTED
+        return InstallAttempt.NO_INSTALLER
+    }
+
+    fun openInstallPermissionScreen() {
+        val permIntent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = runCatching { context.startActivity(permIntent) }.isSuccess
+        if (!opened) {
+            // Some boxes have no per-app screen; the app details page still gets him there.
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    /** The documented programmatic route; the system still shows its own confirmation. */
+    private fun installWithSession(apkFile: File): Boolean {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        val sessionId = installer.createSession(params)
+        installer.openSession(sessionId).use { session ->
+            apkFile.inputStream().use { input ->
+                session.openWrite("btv_update.apk", 0L, apkFile.length()).use { output ->
+                    input.copyTo(output)
+                    session.fsync(output)
+                }
+            }
+            val resultIntent = Intent(context, com.btvplayer.tv.alerts.InstallResultReceiver::class.java)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            val pending = PendingIntent.getBroadcast(context, sessionId, resultIntent, flags)
+            session.commit(pending.intentSender)
+        }
+        return true
+    }
+
+    private fun launchLegacyInstaller(apkFile: File): Boolean {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
+        val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+            data = uri
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching { context.startActivity(intent) }.isSuccess
     }
 
     fun launchInstaller(apkFile: File): Boolean {
