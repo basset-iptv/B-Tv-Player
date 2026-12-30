@@ -76,6 +76,7 @@ import com.btvplayer.tv.ui.screens.SportsScreen
 import com.btvplayer.tv.ui.screens.VideoPlayerScreen
 import com.btvplayer.tv.ui.screens.VodScreen
 import com.btvplayer.tv.ui.theme.BTvTheme
+import com.btvplayer.tv.ui.theme.ThemeState
 import com.btvplayer.tv.util.BootStartHelper
 import com.btvplayer.tv.ui.theme.LiquidGlassBackdrop
 import kotlinx.coroutines.delay
@@ -100,7 +101,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            BTvTheme {
+            BTvTheme(theme = ThemeState.current.value) {
                 BTvAppRoot()
             }
         }
@@ -187,6 +188,10 @@ private fun BTvAppRoot() {
 
     LaunchedEffect(settings.videoQuality) {
         playerManager.setQuality(settings.videoQuality.maxHeight, settings.videoQuality.maxBitrate)
+    }
+
+    LaunchedEffect(settings.theme) {
+        ThemeState.current.value = settings.theme
     }
 
     LaunchedEffect(settings.bufferPreset) {
