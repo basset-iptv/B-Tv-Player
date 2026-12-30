@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.4.2",
+  "versionCode": 8,
+  "versionName": "1.5.0",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٤.٢: إصلاح التنقل جوه النوافذ الزجاجية — أول ما تفتح نافذة البيانات أو الطقس أو البحث الصوتي، التحكم بيروح على أول زرار جواها، والريموت بيتحرك جوه النافذة بس ومش بيخرج للشاشة اللي وراها. تقدر تختار الجودة وتشغّل قياس السرعة وتختار المدينة عادي.",
-  "changelogEn": "1.4.2: navigation inside the glass popups. Opening the data, weather or voice search popup now puts the remote on the first control inside it, and the D-pad moves only within the popup instead of escaping to the screen behind. Quality, speed test and city selection are reachable again."
+  "changelogAr": "تحديث ١.٥.٠: تنقل بالأيام في قسم الرياضة (أمس / اليوم / غدًا) مع عرض التاريخ، فتقدر تشوف كل مباريات اليوم واللي فات واللي جاي. وكمان اختيار أقسام الشاشة الرئيسية وإظهارها أو ترتيبها، وإعدادات تشغيل للجودة الافتراضية وحجم البافر.",
+  "changelogEn": "1.5.0: day navigation in Sports (yesterday / today / tomorrow) with the date shown, so every day's matches are reachable. Plus choose, hide and reorder the home screen sections, and playback settings for the default quality and buffer size."
 }
