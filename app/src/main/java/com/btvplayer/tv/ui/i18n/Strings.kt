@@ -114,7 +114,9 @@ data class AppStrings(
     val installNoInstaller: String,
     val tickerHint: String,
     val subtitlesOff: String,
-    val options: String
+    val options: String,
+    val quality: String,
+    val qualityAuto: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -239,7 +241,9 @@ private val ArabicStrings = AppStrings(
     installNoInstaller = "مفيش برنامج تركيب على الجهاز — نزّل الـAPK من لينك الإصدار",
     tickerHint = "اختار ماتش من الرياضة بالجرس، وهتلاقيه هنا",
     subtitlesOff = "بدون ترجمة",
-    options = "خيارات"
+    options = "خيارات",
+    quality = "الجودة",
+    qualityAuto = "تلقائي"
 )
 
 private val EnglishStrings = AppStrings(
@@ -364,7 +368,9 @@ private val EnglishStrings = AppStrings(
     installNoInstaller = "This box has no installer — install the APK from the release link",
     tickerHint = "Tap the bell on a match in Sports and it shows up here",
     subtitlesOff = "Subtitles off",
-    options = "Options"
+    options = "Options",
+    quality = "Quality",
+    qualityAuto = "Auto"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
