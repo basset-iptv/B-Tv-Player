@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -41,6 +43,8 @@ import com.btvplayer.tv.data.ExtrasRepository
 import com.btvplayer.tv.data.PrayerTimes
 import com.btvplayer.tv.data.SpeedTestResult
 import com.btvplayer.tv.data.VideoQuality
+import com.btvplayer.tv.data.VoiceCommand
+import com.btvplayer.tv.data.VoiceCommandParser
 import com.btvplayer.tv.data.WeatherInfo
 import com.btvplayer.tv.data.DynamicAlert
 import com.btvplayer.tv.data.IptvRepository
@@ -118,6 +122,26 @@ class MainActivity : ComponentActivity() {
         runCatching { com.btvplayer.tv.data.UpdateRepository(applicationContext).launchInstaller(apk) }
     }
 
+    // Picture-in-picture: leaving the app while a channel or film plays keeps it running in the
+    // small system window instead of stopping it.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!com.btvplayer.tv.player.PipBridge.hasPlayback) return
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
+        val params = android.app.PictureInPictureParams.Builder()
+            .setAspectRatio(android.util.Rational(16, 9))
+            .build()
+        runCatching { enterPictureInPictureMode(params) }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: android.content.res.Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        com.btvplayer.tv.player.PipBridge.inPip.value = isInPictureInPictureMode
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -158,6 +182,16 @@ private fun BTvAppRoot() {
     var showWeatherPopup by remember { mutableStateOf(false) }
     var showVoiceHint by remember { mutableStateOf(false) }
     var showVoiceOverlay by remember { mutableStateOf(false) }
+    // Automatic night mode: a warm dim layer between 8pm and 6am. The tick makes it switch over on
+    // its own if the app stays open across the boundary.
+    val inPip by com.btvplayer.tv.player.PipBridge.inPip.collectAsState()
+    var nightTick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            nightTick += 1
+        }
+    }
     var showBootHelp by remember { mutableStateOf(false) }
     var showSportsDayPicker by remember { mutableStateOf(false) }
     var dataUsage by remember { mutableStateOf(DataUsageInfo(0L, 0L, "")) }
@@ -266,24 +300,70 @@ private fun BTvAppRoot() {
         }
     }
 
+    /** The spoken assistant: tab jumps, channel playback, resume and stop, then plain search. */
     fun runVoiceQuery(query: String) {
-        val q = query.trim()
-        val hit = catalog.liveChannels.firstOrNull { it.title.contains(q, ignoreCase = true) }
-            ?: catalog.movies.firstOrNull { it.title.contains(q, ignoreCase = true) }
-            ?: catalog.series.firstOrNull { it.title.contains(q, ignoreCase = true) }
-        if (hit != null) {
-            playingQueue = emptyList()
-            if (hit.type == MediaType.LIVE) currentTab = MainTab.LIVE
-            playingItem = hit
-        } else {
-            AlertBus.emit(
-                DynamicAlert(
-                    kind = AlertKind.INFO,
-                    title = if (settings.language == AppLanguage.AR) "مفيش نتايج" else "No results",
-                    subtitle = q,
-                    badge = "?"
-                )
-            )
+        val isArabic = settings.language == AppLanguage.AR
+        fun say(title: String, subtitle: String) {
+            AlertBus.emit(DynamicAlert(kind = AlertKind.INFO, title = title, subtitle = subtitle, badge = "🎙"))
+        }
+        fun findInCatalog(q: String): MediaItem? =
+            catalog.liveChannels.firstOrNull { it.title.contains(q, ignoreCase = true) }
+                ?: catalog.movies.firstOrNull { it.title.contains(q, ignoreCase = true) }
+                ?: catalog.series.firstOrNull { it.title.contains(q, ignoreCase = true) }
+
+        when (val command = VoiceCommandParser.parse(query)) {
+            is VoiceCommand.OpenTab -> {
+                currentTab = when (command.tab) {
+                    "live" -> MainTab.LIVE
+                    "movies" -> MainTab.MOVIES
+                    "series" -> MainTab.SERIES
+                    "sports" -> MainTab.SPORTS
+                    "radio" -> MainTab.RADIO
+                    "settings" -> MainTab.SETTINGS
+                    else -> MainTab.HOME
+                }
+            }
+            is VoiceCommand.PlayChannel -> {
+                val hit = findInCatalog(command.query)
+                if (hit != null) {
+                    playingQueue = emptyList()
+                    if (hit.type == MediaType.LIVE) currentTab = MainTab.LIVE
+                    playingItem = hit
+                } else {
+                    say(if (isArabic) "مفيش قناة بالاسم ده" else "No channel with that name", command.query)
+                }
+            }
+            VoiceCommand.Resume -> {
+                val last = watchHistory.firstOrNull()
+                if (last == null) {
+                    say(if (isArabic) "لسه مفيش حاجة اتفرجت عليها" else "Nothing watched yet", "")
+                } else {
+                    playingQueue = emptyList()
+                    playingItem = MediaItem(
+                        id = last.itemId,
+                        title = last.title,
+                        category = "",
+                        streamUrl = last.streamUrl,
+                        logoUrl = last.logoUrl,
+                        type = last.type
+                    )
+                }
+            }
+            VoiceCommand.Stop -> {
+                playingItem = null
+                playerManager.player.pause()
+            }
+            is VoiceCommand.Search -> {
+                val hit = findInCatalog(command.query)
+                if (hit != null) {
+                    playingQueue = emptyList()
+                    if (hit.type == MediaType.LIVE) currentTab = MainTab.LIVE
+                    playingItem = hit
+                } else {
+                    say(if (isArabic) "مفيش نتايج" else "No results", command.query)
+                }
+            }
+            VoiceCommand.Unknown -> say(if (isArabic) "مفهمتش" else "Did not catch that", query)
         }
     }
 
@@ -538,6 +618,20 @@ private fun BTvAppRoot() {
     }
 
     BackHandler(enabled = playingItem == null && !showSetup && currentTab != MainTab.HOME) { currentTab = MainTab.HOME }
+    LaunchedEffect(playingItem) {
+        com.btvplayer.tv.player.PipBridge.hasPlayback = playingItem != null
+    }
+    val habitBand = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) / 6
+    val habitOrder = remember(habitBand, nightTick, watchHistory) {
+        store.loadWatchHabits()
+            .filterKeys { it.startsWith("$habitBand|") }
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key.substringAfter('|') }
+    }
+    val nightHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val nightActive = settings.autoNightMode && nightTick >= 0 && (nightHour >= 20 || nightHour < 6)
+
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         LiquidGlassBackdrop {
             val activeVideo = playingItem
@@ -566,6 +660,7 @@ private fun BTvAppRoot() {
                             durationMs = dur,
                             updatedAtMs = System.currentTimeMillis()
                         )
+                        store.recordWatch(it.id, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) / 6)
                         val updated = listOf(entry) + watchHistory.filterNot { h -> h.itemId == it.id }
                         watchHistory = updated.take(30)
                         store.saveWatchHistory(watchHistory)
@@ -624,6 +719,7 @@ private fun BTvAppRoot() {
                                     )
                                 },
                                 pickedMatches = pickedMatches,
+                                habitOrder = habitOrder,
                                 favorites = favorites,
                                 onPlayChannel = { channel ->
                                     playingQueue = emptyList()
@@ -984,11 +1080,23 @@ private fun BTvAppRoot() {
                 )
             }
 
+            // Automatic night mode: warm dim layer over the whole UI, under the alerts so a goal
+            // popup stays crisp.
+            if (nightActive && !inPip) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x16FF9F0A))
+                )
+            }
+
             // Global Dynamic Island Alert Overlay above EVERYTHING (including Fullscreen Video!)
-            DynamicIslandOverlay(
-                alert = activeAlert,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
+            if (!inPip) {
+                DynamicIslandOverlay(
+                    alert = activeAlert,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
         }
     }
 }
