@@ -1,8 +1,8 @@
 {
-  "versionCode": 15,
-  "versionName": "1.7.0",
+  "versionCode": 16,
+  "versionName": "1.7.1",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٧.٠: الدوري الإنجليزي والإسباني والإيطالي والألماني والفرنسي بقوا في قسم الرياضة جنب الدوري المصري وأبطال أوروبا، بنتائج حقيقية. والقنوات المباشرة: سهم الشمال جوه ملء الشاشة بيفتح قائمة القنوات فوق الفيديو، فتقدر تنقّل بين القنوات من غير ما تخرج من ملء الشاشة.",
-  "changelogEn": "1.7.0: the Premier League, La Liga, Serie A, Bundesliga and Ligue 1 are now in Sports next to the Egyptian league and the Champions League, with real scores. Live TV: the left arrow inside fullscreen opens the channel list over the video, so you can zap between channels without leaving fullscreen."
+  "changelogAr": "تحديث ١.٧.١: سهم الشمال جوه ملء الشاشة بقى بيفتح قائمة القنوات فعلاً. ماتشات كأس مصر بقت تظهر مع الدوري المصري. وضفنا ESPN كمصدر تاني لنتائج الدوريات الأوروبية الكبيرة، وشيلنا خانات مفاتيح الـ API القديمة من الإعدادات ورتبناها أنضف.",
+  "changelogEn": "1.7.1: the left arrow inside fullscreen now really opens the channel list. Egypt Cup matches now show together with the Egyptian league. ESPN is added as a second source for the big European leagues, and the old API key fields are gone from Settings."
 }

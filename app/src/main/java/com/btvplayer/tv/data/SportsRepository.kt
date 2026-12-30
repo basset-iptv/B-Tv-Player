@@ -62,8 +62,11 @@ class SportsRepository {
             }
 
             // 3) Free keyless public ESPN soccer scoreboard JSON (works out of the box!)
-            if (dayOffset == 0 && leagueMatches.isEmpty() && league.espnSlug.isNotBlank()) {
-                runCatching { leagueMatches.addAll(fetchFromEspn(league)) }
+            // ESPN carries its own date parameter and covers the big European leagues well, so it
+            // fills in for any day LiveScore has nothing for. It has no Egyptian league (that
+            // request answers 400), so Egypt stays on LiveScore and the cup stage.
+            if (leagueMatches.isEmpty() && league.espnSlug.isNotBlank()) {
+                runCatching { leagueMatches.addAll(fetchFromEspn(league, dayOffset)) }
             }
 
             results.addAll(leagueMatches)
@@ -123,7 +126,7 @@ class SportsRepository {
                             // England check is an exact match so "Premier League 2" and the lower
                             // divisions do not leak into the Premier League list.
                             val key = when {
-                                country == "Egypt" && comp.contains("Premier League", ignoreCase = true) -> LeagueKey.EGYPT
+                                country == "Egypt" && (comp.contains("Premier League", ignoreCase = true) || comp.equals("Cup", ignoreCase = true)) -> LeagueKey.EGYPT
                                 country == "England" && comp.equals("Premier League", ignoreCase = true) -> LeagueKey.EPL
                                 country == "Spain" && comp.equals("LaLiga", ignoreCase = true) -> LeagueKey.LALIGA
                                 country == "Italy" && comp.equals("Serie A", ignoreCase = true) -> LeagueKey.SERIE_A
@@ -193,8 +196,11 @@ class SportsRepository {
         }.getOrDefault(0L)
     }
 
-    private fun fetchFromEspn(league: LeagueKey): List<MatchItem> {
-        val url = "https://site.api.espn.com/apis/site/v2/sports/soccer/${league.espnSlug}/scoreboard"
+    private fun fetchFromEspn(league: LeagueKey, dayOffset: Int = 0): List<MatchItem> {
+        val date = SimpleDateFormat("yyyyMMdd", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date(System.currentTimeMillis() + dayOffset * 86_400_000L))
+        val url = "https://site.api.espn.com/apis/site/v2/sports/soccer/${league.espnSlug}/scoreboard?dates=$date"
         val req = Request.Builder()
             .url(url)
             .header("User-Agent", "B-Tv-Player/1.0")
