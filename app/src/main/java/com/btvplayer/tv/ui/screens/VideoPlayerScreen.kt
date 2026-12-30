@@ -275,23 +275,39 @@ fun VideoPlayerScreen(
                     }
                 }
                 when (event.nativeKeyEvent.keyCode) {
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        playerManager.togglePlayPause()
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                         if (showOptions) {
                             // OK activates the focused row in the strip.
                             return@onPreviewKeyEvent false
                         }
                         if (event.nativeKeyEvent.repeatCount >= 2) {
-                            // Held down: the options panel, not a pause.
+                            // Held down: the options panel.
                             showOptions = !showOptions
                             showOsd = true
+                            true
                         } else if (!showOsd) {
+                            // First press brings the banner up.
                             showOsd = true
+                            true
+                        } else if (!bannerFocused) {
+                            // Second press puts the remote on the banner's first button, so the
+                            // banner's controls are always one OK away in live TV too.
+                            bannerFocused = true
+                            runCatching { bannerFocus.requestFocus() }
+                            true
                         } else {
-                            playerManager.togglePlayPause()
+                            // Focused button handles OK itself.
+                            return@onPreviewKeyEvent false
                         }
-                        true
                     }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                        if (bannerFocused) {
+                            return@onPreviewKeyEvent false
+                        }
                         if (showOptions) {
                             // The strip owns the D-pad while it is open, so up/down walk its rows.
                             return@onPreviewKeyEvent false
@@ -310,6 +326,9 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                        if (bannerFocused) {
+                            return@onPreviewKeyEvent false
+                        }
                         if (showOptions) {
                             return@onPreviewKeyEvent false
                         }
