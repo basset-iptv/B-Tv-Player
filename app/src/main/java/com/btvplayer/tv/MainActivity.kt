@@ -63,6 +63,7 @@ import com.btvplayer.tv.ui.components.DataUsagePopup
 import com.btvplayer.tv.ui.components.DynamicIslandOverlay
 import com.btvplayer.tv.ui.components.BootStartHelpPopup
 import com.btvplayer.tv.ui.components.SportsDayPickerPopup
+import com.btvplayer.tv.ui.components.VoiceListeningOverlay
 import com.btvplayer.tv.ui.components.VoiceSearchHint
 import com.btvplayer.tv.ui.components.WeatherPopup
 import com.btvplayer.tv.ui.components.rememberVoiceSearchLauncher
@@ -130,6 +131,7 @@ private fun BTvAppRoot() {
     var showDataPopup by remember { mutableStateOf(false) }
     var showWeatherPopup by remember { mutableStateOf(false) }
     var showVoiceHint by remember { mutableStateOf(false) }
+    var showVoiceOverlay by remember { mutableStateOf(false) }
     var showBootHelp by remember { mutableStateOf(false) }
     var showSportsDayPicker by remember { mutableStateOf(false) }
     var dataUsage by remember { mutableStateOf(DataUsageInfo(0L, 0L, "")) }
@@ -222,6 +224,7 @@ private fun BTvAppRoot() {
             showVoiceHint = false
             showBootHelp = false
             showSportsDayPicker = false
+            showVoiceOverlay = false
         }
     }
 
@@ -234,7 +237,7 @@ private fun BTvAppRoot() {
         }
     }
 
-    val startVoiceSearch = rememberVoiceSearchLauncher(settings.language) { query ->
+    fun runVoiceQuery(query: String) {
         val q = query.trim()
         val hit = catalog.liveChannels.firstOrNull { it.title.contains(q, ignoreCase = true) }
             ?: catalog.movies.firstOrNull { it.title.contains(q, ignoreCase = true) }
@@ -254,6 +257,9 @@ private fun BTvAppRoot() {
             )
         }
     }
+
+    // Only used when the box has no speech service of its own.
+    val startVoiceSearch = rememberVoiceSearchLauncher(settings.language) { query -> runVoiceQuery(query) }
 
     playerManager.autoReconnect = settings.autoReconnectEnabled
 
@@ -544,10 +550,7 @@ private fun BTvAppRoot() {
                             dataUsage = extrasRepo.sampleDataUsage()
                             showDataPopup = true
                         },
-                        onOpenVoice = {
-                            showVoiceHint = true
-                            startVoiceSearch()
-                        },
+                        onOpenVoice = { showVoiceOverlay = true },
                         onOpenWeather = { showWeatherPopup = true }
                     )
 
@@ -842,6 +845,22 @@ private fun BTvAppRoot() {
                         }
                     },
                     onClose = { showWeatherPopup = false }
+                )
+            }
+
+            if (showVoiceOverlay) {
+                VoiceListeningOverlay(
+                    language = settings.language,
+                    onResult = { query ->
+                        showVoiceOverlay = false
+                        runVoiceQuery(query)
+                    },
+                    onFallbackToSystem = {
+                        showVoiceOverlay = false
+                        showVoiceHint = true
+                        startVoiceSearch()
+                    },
+                    onClose = { showVoiceOverlay = false }
                 )
             }
 
