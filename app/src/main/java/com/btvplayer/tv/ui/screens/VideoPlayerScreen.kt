@@ -275,23 +275,39 @@ fun VideoPlayerScreen(
                     }
                 }
                 when (event.nativeKeyEvent.keyCode) {
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        playerManager.togglePlayPause()
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                         if (showOptions) {
                             // OK activates the focused row in the strip.
                             return@onPreviewKeyEvent false
                         }
                         if (event.nativeKeyEvent.repeatCount >= 2) {
-                            // Held down: the options panel, not a pause.
+                            // Held down: the options panel.
                             showOptions = !showOptions
                             showOsd = true
+                            true
                         } else if (!showOsd) {
+                            // First press brings the banner up.
                             showOsd = true
+                            true
+                        } else if (!bannerFocused) {
+                            // Second press puts the remote on the banner's first button, so the
+                            // banner's controls are always one OK away in live TV too.
+                            bannerFocused = true
+                            runCatching { bannerFocus.requestFocus() }
+                            true
                         } else {
-                            playerManager.togglePlayPause()
+                            // Focused button handles OK itself.
+                            return@onPreviewKeyEvent false
                         }
-                        true
                     }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                        if (bannerFocused) {
+                            return@onPreviewKeyEvent false
+                        }
                         if (showOptions) {
                             // The strip owns the D-pad while it is open, so up/down walk its rows.
                             return@onPreviewKeyEvent false
@@ -310,6 +326,9 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                        if (bannerFocused) {
+                            return@onPreviewKeyEvent false
+                        }
                         if (showOptions) {
                             return@onPreviewKeyEvent false
                         }
@@ -446,8 +465,8 @@ fun VideoPlayerScreen(
                     .width(360.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color(0x33000000))
-                    .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(22.dp))
+                    .background(Color(0xF210141C))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(22.dp))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -493,8 +512,11 @@ fun VideoPlayerScreen(
 
         if (!streamError.isNullOrBlank()) {
             GlassSurface(
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.align(Alignment.Center)
+                shape = RoundedCornerShape(18.dp),
+                strong = true,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 78.dp)
             ) {
                 Text(
                     text = "${strings.reconnecting}\n$streamError",
@@ -531,6 +553,13 @@ fun VideoPlayerScreen(
                     GlassPillButton(label = strings.back, icon = Icons.Rounded.ArrowBack, onClick = onBack)
                     Text(item.category, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
                 }
+
+                // Everything that belongs to the bottom stays together at the bottom: the banner
+                // used to land in the middle of the screen when a third child was in this column.
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
 
                 PlayerInfoBanner(
                     strings = strings,
@@ -578,6 +607,7 @@ fun VideoPlayerScreen(
                         fontSize = 11.sp,
                         modifier = Modifier.padding(top = 6.dp)
                     )
+                }
                 }
             }
         }
@@ -811,7 +841,7 @@ private fun ChannelListRow(
     val focused by interaction.collectIsFocusedAsState()
     // Same transparency as the banner: a light tint over the video, with an opaque focused row so
     // the one he is on is always readable and visibly moving.
-    val bg = if (focused) Color(0xF2FFFFFF) else Color(0x33000000)
+    val bg = if (focused) Color(0xF2FFFFFF) else Color(0x1AFFFFFF)
     val fg = if (focused) Color(0xFF0B1220) else Color.White
     Row(
         modifier = modifier
@@ -932,8 +962,8 @@ private fun PlayerOptionsStrip(
                 .width(196.dp)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0x33000000))
-                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(20.dp))
+                .background(Color(0xF210141C))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(20.dp))
         ) {
             Column(
                 modifier = Modifier
