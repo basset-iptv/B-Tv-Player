@@ -111,7 +111,8 @@ data class AppStrings(
     val downloadInBrowser: String,
     val installStarting: String,
     val installNeedsPermission: String,
-    val installNoInstaller: String
+    val installNoInstaller: String,
+    val tickerHint: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -233,7 +234,8 @@ private val ArabicStrings = AppStrings(
     downloadInBrowser = "تحميل من المتصفح",
     installStarting = "بيبدأ التركيب...",
     installNeedsPermission = "التطبيق محتاج إذن التركيب: اسمح له من الإعدادات وارجع، هيبدأ لوحده",
-    installNoInstaller = "مفيش برنامج تركيب على الجهاز — استخدم «تحميل من المتصفح»"
+    installNoInstaller = "مفيش برنامج تركيب على الجهاز — استخدم «تحميل من المتصفح»",
+    tickerHint = "اختار ماتش من الرياضة بالجرس، وهتلاقيه هنا"
 )
 
 private val EnglishStrings = AppStrings(
@@ -355,7 +357,8 @@ private val EnglishStrings = AppStrings(
     downloadInBrowser = "Download in browser",
     installStarting = "Starting the install...",
     installNeedsPermission = "This app needs install permission: allow it in Settings and come back",
-    installNoInstaller = "This box has no installer — use Download in browser"
+    installNoInstaller = "This box has no installer — use Download in browser",
+    tickerHint = "Tap the bell on a match in Sports and it shows up here"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
