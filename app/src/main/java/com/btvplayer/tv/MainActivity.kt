@@ -9,8 +9,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -43,8 +41,6 @@ import com.btvplayer.tv.data.ExtrasRepository
 import com.btvplayer.tv.data.PrayerTimes
 import com.btvplayer.tv.data.SpeedTestResult
 import com.btvplayer.tv.data.VideoQuality
-import com.btvplayer.tv.data.VoiceCommand
-import com.btvplayer.tv.data.VoiceCommandParser
 import com.btvplayer.tv.data.WeatherInfo
 import com.btvplayer.tv.data.DynamicAlert
 import com.btvplayer.tv.data.IptvRepository
@@ -110,36 +106,18 @@ class MainActivity : ComponentActivity() {
     }
 
     // His box needed three presses to install an update: the first press only opens the "install
-    // unknown apps" screen and the old code stopped there. The file is kept in UpdateRepository so
+    // unknown apps" screen and the old code stopped there. The downloaded file is kept here so
     // coming back from that screen finishes the install instead of asking him to press again.
+    private var pendingInstallApk: java.io.File? = null
+
     override fun onResume() {
         super.onResume()
-        val apk = com.btvplayer.tv.data.UpdateRepository.pendingInstallApk ?: return
+        val apk = pendingInstallApk ?: return
         val canInstall = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
             packageManager.canRequestPackageInstalls()
         if (!canInstall) return
-        com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = null
-        runCatching { com.btvplayer.tv.data.UpdateRepository(applicationContext).installUpdate(apk) }
-    }
-
-    // Picture-in-picture: leaving the app while a channel or film plays keeps it running in the
-    // small system window instead of stopping it.
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (!com.btvplayer.tv.player.PipBridge.hasPlayback) return
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
-        val params = android.app.PictureInPictureParams.Builder()
-            .setAspectRatio(android.util.Rational(16, 9))
-            .build()
-        runCatching { enterPictureInPictureMode(params) }
-    }
-
-    override fun onPictureInPictureModeChanged(
-        isInPictureInPictureMode: Boolean,
-        newConfig: android.content.res.Configuration
-    ) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        com.btvplayer.tv.player.PipBridge.inPip.value = isInPictureInPictureMode
+        pendingInstallApk = null
+        runCatching { com.btvplayer.tv.data.UpdateRepository(applicationContext).launchInstaller(apk) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -182,16 +160,6 @@ private fun BTvAppRoot() {
     var showWeatherPopup by remember { mutableStateOf(false) }
     var showVoiceHint by remember { mutableStateOf(false) }
     var showVoiceOverlay by remember { mutableStateOf(false) }
-    // Automatic night mode: a warm dim layer between 8pm and 6am. The tick makes it switch over on
-    // its own if the app stays open across the boundary.
-    val inPip by com.btvplayer.tv.player.PipBridge.inPip.collectAsState()
-    var nightTick by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(60_000L)
-            nightTick += 1
-        }
-    }
     var showBootHelp by remember { mutableStateOf(false) }
     var showSportsDayPicker by remember { mutableStateOf(false) }
     var dataUsage by remember { mutableStateOf(DataUsageInfo(0L, 0L, "")) }
@@ -217,6 +185,9 @@ private fun BTvAppRoot() {
     var directoryStations by remember { mutableStateOf(radioRepo.builtInEgyptianStations()) }
 
     var currentTab by remember { mutableStateOf(MainTab.HOME) }
+    // Set by the Favorites tile on Home so Live TV opens on the Favorites category.
+    var liveCategoryRequest by remember { mutableStateOf<String?>(null) }
+    var liveCategoryRequestId by remember { mutableStateOf(0) }
     var showSetup by remember { mutableStateOf(false) }
     var syncingPlaylist by remember { mutableStateOf(false) }
     var setupError by remember { mutableStateOf<String?>(null) }
@@ -243,9 +214,7 @@ private fun BTvAppRoot() {
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var updateChecking by remember { mutableStateOf(false) }
     var updateProgress by remember { mutableStateOf<Int?>(null) }
-    // Restored from the cache: a trip to the system's install-permission screen can recreate the
-    // activity, and the old code then forgot the file it had already downloaded.
-    var downloadedApk by remember { mutableStateOf(updateRepo.cachedUpdateFile()) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
     var updateStatusMsg by remember { mutableStateOf<String?>(null) }
 
     // Dynamic Island global toast
@@ -300,70 +269,24 @@ private fun BTvAppRoot() {
         }
     }
 
-    /** The spoken assistant: tab jumps, channel playback, resume and stop, then plain search. */
     fun runVoiceQuery(query: String) {
-        val isArabic = settings.language == AppLanguage.AR
-        fun say(title: String, subtitle: String) {
-            AlertBus.emit(DynamicAlert(kind = AlertKind.INFO, title = title, subtitle = subtitle, badge = "🎙"))
-        }
-        fun findInCatalog(q: String): MediaItem? =
-            catalog.liveChannels.firstOrNull { it.title.contains(q, ignoreCase = true) }
-                ?: catalog.movies.firstOrNull { it.title.contains(q, ignoreCase = true) }
-                ?: catalog.series.firstOrNull { it.title.contains(q, ignoreCase = true) }
-
-        when (val command = VoiceCommandParser.parse(query)) {
-            is VoiceCommand.OpenTab -> {
-                currentTab = when (command.tab) {
-                    "live" -> MainTab.LIVE
-                    "movies" -> MainTab.MOVIES
-                    "series" -> MainTab.SERIES
-                    "sports" -> MainTab.SPORTS
-                    "radio" -> MainTab.RADIO
-                    "settings" -> MainTab.SETTINGS
-                    else -> MainTab.HOME
-                }
-            }
-            is VoiceCommand.PlayChannel -> {
-                val hit = findInCatalog(command.query)
-                if (hit != null) {
-                    playingQueue = emptyList()
-                    if (hit.type == MediaType.LIVE) currentTab = MainTab.LIVE
-                    playingItem = hit
-                } else {
-                    say(if (isArabic) "مفيش قناة بالاسم ده" else "No channel with that name", command.query)
-                }
-            }
-            VoiceCommand.Resume -> {
-                val last = watchHistory.firstOrNull()
-                if (last == null) {
-                    say(if (isArabic) "لسه مفيش حاجة اتفرجت عليها" else "Nothing watched yet", "")
-                } else {
-                    playingQueue = emptyList()
-                    playingItem = MediaItem(
-                        id = last.itemId,
-                        title = last.title,
-                        category = "",
-                        streamUrl = last.streamUrl,
-                        logoUrl = last.logoUrl,
-                        type = last.type
-                    )
-                }
-            }
-            VoiceCommand.Stop -> {
-                playingItem = null
-                playerManager.player.pause()
-            }
-            is VoiceCommand.Search -> {
-                val hit = findInCatalog(command.query)
-                if (hit != null) {
-                    playingQueue = emptyList()
-                    if (hit.type == MediaType.LIVE) currentTab = MainTab.LIVE
-                    playingItem = hit
-                } else {
-                    say(if (isArabic) "مفيش نتايج" else "No results", command.query)
-                }
-            }
-            VoiceCommand.Unknown -> say(if (isArabic) "مفهمتش" else "Did not catch that", query)
+        val q = query.trim()
+        val hit = catalog.liveChannels.firstOrNull { it.title.contains(q, ignoreCase = true) }
+            ?: catalog.movies.firstOrNull { it.title.contains(q, ignoreCase = true) }
+            ?: catalog.series.firstOrNull { it.title.contains(q, ignoreCase = true) }
+        if (hit != null) {
+            playingQueue = emptyList()
+            if (hit.type == MediaType.LIVE) currentTab = MainTab.LIVE
+            playingItem = hit
+        } else {
+            AlertBus.emit(
+                DynamicAlert(
+                    kind = AlertKind.INFO,
+                    title = if (settings.language == AppLanguage.AR) "مفيش نتايج" else "No results",
+                    subtitle = q,
+                    badge = "?"
+                )
+            )
         }
     }
 
@@ -510,8 +433,8 @@ private fun BTvAppRoot() {
             }
         }
         matches = fetched
-        // Keep the home ticker fresh: a pick that plays today takes its live score, a pick from
-        // another day keeps what it was stored with.
+        // Keep the home ticker's picks fresh: a pick that is on screen today takes its live score,
+        // and a pick from another day simply keeps what it was stored with.
         val byId = fetched.associateBy { it.id }
         if (pickedMatches.any { byId.containsKey(it.id) }) {
             pickedMatches = pickedMatches.map { pick ->
@@ -618,20 +541,6 @@ private fun BTvAppRoot() {
     }
 
     BackHandler(enabled = playingItem == null && !showSetup && currentTab != MainTab.HOME) { currentTab = MainTab.HOME }
-    LaunchedEffect(playingItem) {
-        com.btvplayer.tv.player.PipBridge.hasPlayback = playingItem != null
-    }
-    val habitBand = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) / 6
-    val habitOrder = remember(habitBand, nightTick, watchHistory) {
-        store.loadWatchHabits()
-            .filterKeys { it.startsWith("$habitBand|") }
-            .entries
-            .sortedByDescending { it.value }
-            .map { it.key.substringAfter('|') }
-    }
-    val nightHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-    val nightActive = settings.autoNightMode && nightTick >= 0 && (nightHour >= 20 || nightHour < 6)
-
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         LiquidGlassBackdrop {
             val activeVideo = playingItem
@@ -660,7 +569,6 @@ private fun BTvAppRoot() {
                             durationMs = dur,
                             updatedAtMs = System.currentTimeMillis()
                         )
-                        store.recordWatch(it.id, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) / 6)
                         val updated = listOf(entry) + watchHistory.filterNot { h -> h.itemId == it.id }
                         watchHistory = updated.take(30)
                         store.saveWatchHistory(watchHistory)
@@ -705,6 +613,11 @@ private fun BTvAppRoot() {
                                 watchHistory = watchHistory,
                                 liveMatches = matches,
                                 onNavigate = { currentTab = it },
+                                onOpenFavorites = {
+                                    liveCategoryRequest = strings.favorites
+                                    liveCategoryRequestId += 1
+                                    currentTab = MainTab.LIVE
+                                },
                                 onOpenSetup = { showSetup = true },
                                 onLoadDemo = ::loadDemo,
                                 onResumeItem = { hist ->
@@ -719,7 +632,6 @@ private fun BTvAppRoot() {
                                     )
                                 },
                                 pickedMatches = pickedMatches,
-                                habitOrder = habitOrder,
                                 favorites = favorites,
                                 onPlayChannel = { channel ->
                                     playingQueue = emptyList()
@@ -739,6 +651,8 @@ private fun BTvAppRoot() {
                                 allCategories = catalog.liveCategories,
                                 playerManager = playerManager,
                                 favorites = favorites,
+                                initialCategory = liveCategoryRequest,
+                                categoryRequestId = liveCategoryRequestId,
                                 onToggleFavorite = { id ->
                                     favorites = if (favorites.contains(id)) favorites - id else favorites + id
                                     store.saveFavorites(favorites)
@@ -929,30 +843,11 @@ private fun BTvAppRoot() {
                                     val url = updateInfo?.apkUrl ?: return@SettingsScreen
                                     scope.launch {
                                         updateProgress = 0
-                                        // One retry: a dropped connection on a TV box should not mean
-                                        // he has to start the whole thing again.
-                                        var result = updateRepo.downloadApk(url, updateInfo?.sha256.orEmpty()) { pct -> updateProgress = pct }
-                                        if (result.isFailure) {
-                                            result = updateRepo.downloadApk(url, updateInfo?.sha256.orEmpty()) { pct -> updateProgress = pct }
-                                        }
-                                        result
+                                        updateRepo.downloadApk(url, updateInfo?.sha256.orEmpty()) { pct -> updateProgress = pct }
                                             .onSuccess { file ->
                                                 downloadedApk = file
                                                 updateProgress = null
-                                                updateStatusMsg = strings.installStarting
-                                                // Straight into the system installer, no second press.
-                                                val attempt = updateRepo.installUpdate(file)
-                                                updateStatusMsg = when (attempt) {
-                                                    com.btvplayer.tv.data.UpdateRepository.InstallAttempt.STARTED ->
-                                                        strings.installStarting
-                                                    com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NEEDS_PERMISSION -> {
-                                                        com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = file
-                                                        strings.installNeedsPermission
-                                                    }
-                                                    com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NO_INSTALLER ->
-                                                        strings.installNoInstaller
-                                                    else -> strings.installNow
-                                                }
+                                                updateStatusMsg = strings.installNow
                                             }
                                             .onFailure {
                                                 updateProgress = null
@@ -961,31 +856,12 @@ private fun BTvAppRoot() {
                                     }
                                 },
                                 onInstallUpdate = {
-                                    val ready = downloadedApk ?: updateRepo.cachedUpdateFile()
-                                    if (ready == null) {
-                                        updateStatusMsg = if (settings.language == AppLanguage.AR) {
-                                            "مفيش ملف تحديث جديد، نزّل التحديث تاني"
-                                        } else {
-                                            "There is no newer update file, download it again"
-                                        }
-                                        return@SettingsScreen
-                                    }
-                                    downloadedApk = ready
-                                    updateStatusMsg = when (updateRepo.installUpdate(ready)) {
-                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.STARTED ->
-                                            strings.installStarting
-                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NEEDS_PERMISSION -> {
-                                            com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = ready
-                                            strings.installNeedsPermission
-                                        }
-                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NO_INSTALLER ->
-                                            strings.installNoInstaller
-                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.FILE_MISSING ->
-                                            if (settings.language == AppLanguage.AR) {
-                                                "الملف ناقص، نزّل التحديث تاني"
-                                            } else {
-                                                "The file is incomplete, download it again"
-                                            }
+                                    downloadedApk?.let { apk ->
+                                        val canInstall =
+                                            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+                                                context.packageManager.canRequestPackageInstalls()
+                                        if (!canInstall) pendingInstallApk = apk
+                                        updateRepo.launchInstaller(apk)
                                     }
                                 },
                                 onOpenSetup = { showSetup = true },
@@ -1105,23 +981,11 @@ private fun BTvAppRoot() {
                 )
             }
 
-            // Automatic night mode: warm dim layer over the whole UI, under the alerts so a goal
-            // popup stays crisp.
-            if (nightActive && !inPip) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0x16FF9F0A))
-                )
-            }
-
             // Global Dynamic Island Alert Overlay above EVERYTHING (including Fullscreen Video!)
-            if (!inPip) {
-                DynamicIslandOverlay(
-                    alert = activeAlert,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
-            }
+            DynamicIslandOverlay(
+                alert = activeAlert,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
