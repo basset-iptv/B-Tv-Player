@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -180,11 +181,6 @@ fun SettingsScreen(
                         Text(updateStatusMsg, color = LiquidPalette.GoldAccent, fontSize = 11.sp)
                     }
 
-                    GlassTextField(
-                        label = strings.updateUrlLabel,
-                        value = settings.updateManifestUrl,
-                        onValueChange = { onUpdateSettings(settings.copy(updateManifestUrl = it)) }
-                    )
                 }
             }
         }
@@ -258,6 +254,14 @@ fun SettingsScreen(
                                 label = strings.radioBgLabel,
                                 checked = settings.radioBackgroundEnabled,
                                 onToggle = { onUpdateSettings(settings.copy(radioBackgroundEnabled = !settings.radioBackgroundEnabled)) }
+                            )
+                            HorizontalDivider(color = Color(0x1CFFFFFF))
+                            IosSettingToggleRow(
+                                icon = Icons.Rounded.PowerSettingsNew,
+                                iconBg = Color(0xFF22C55E),
+                                label = if (settings.language == AppLanguage.AR) "فتح التطبيق مع تشغيل الجهاز" else "Open the app on device start",
+                                checked = settings.launchOnBoot,
+                                onToggle = { onUpdateSettings(settings.copy(launchOnBoot = !settings.launchOnBoot)) }
                             )
                             HorizontalDivider(color = Color(0x1CFFFFFF))
                             IosSettingToggleRow(
