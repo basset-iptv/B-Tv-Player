@@ -126,7 +126,7 @@ class SportsRepository {
                             // England check is an exact match so "Premier League 2" and the lower
                             // divisions do not leak into the Premier League list.
                             val key = when {
-                                country == "Egypt" && (comp.contains("Premier League", ignoreCase = true) || comp.equals("Cup", ignoreCase = true)) -> LeagueKey.EGYPT
+                                country == "Egypt" && (comp.contains("Premier League", ignoreCase = true) || comp.contains("Cup", ignoreCase = true)) -> LeagueKey.EGYPT
                                 country == "England" && comp.equals("Premier League", ignoreCase = true) -> LeagueKey.EPL
                                 country == "Spain" && comp.equals("LaLiga", ignoreCase = true) -> LeagueKey.LALIGA
                                 country == "Italy" && comp.equals("Serie A", ignoreCase = true) -> LeagueKey.SERIE_A
@@ -135,9 +135,13 @@ class SportsRepository {
                                 country == "Europe" && comp.contains("Champions League", ignoreCase = true) -> LeagueKey.UCL
                                 else -> null
                             } ?: continue
+                            // The Egypt Cup plays inside the same country entry, and its stage name
+                            // is just "Cup", so the fixture keeps the league key for filtering but
+                            // carries the cup's own name for display.
+                            val isCup = country == "Egypt" && comp.contains("Cup", ignoreCase = true)
                             val events = stage.optJSONArray("Events") ?: continue
                             for (j in 0 until events.length()) {
-                                parseLiveScoreEvent(events.getJSONObject(j), key)?.let { collected.add(it) }
+                                parseLiveScoreEvent(events.getJSONObject(j), key, isCup)?.let { collected.add(it) }
                             }
                         }
                     }
@@ -149,7 +153,7 @@ class SportsRepository {
         return all.filter { it.league == league }
     }
 
-    private fun parseLiveScoreEvent(ev: JSONObject, league: LeagueKey): MatchItem? {
+    private fun parseLiveScoreEvent(ev: JSONObject, league: LeagueKey, isCup: Boolean = false): MatchItem? {
         val home = ev.optJSONArray("T1")?.optJSONObject(0) ?: return null
         val away = ev.optJSONArray("T2")?.optJSONObject(0) ?: return null
         val homeName = home.optString("Nm").ifBlank { return null }
@@ -184,7 +188,8 @@ class SportsRepository {
             displayTime = if (kickoff > 0) timeOutFmt.format(Date(kickoff)) else "",
             status = status,
             minuteLabel = minute,
-            lastEvent = if (status == MatchStatus.LIVE) "LIVE" else ""
+            lastEvent = if (status == MatchStatus.LIVE) "LIVE" else "",
+            isCup = isCup
         )
     }
 

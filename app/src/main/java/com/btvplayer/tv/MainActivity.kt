@@ -58,6 +58,7 @@ import com.btvplayer.tv.data.SportsRepository
 import com.btvplayer.tv.data.UpdateInfo
 import com.btvplayer.tv.data.UpdateRepository
 import com.btvplayer.tv.data.WatchProgress
+import com.btvplayer.tv.player.FullscreenKeyRouter
 import com.btvplayer.tv.player.TvPlayerManager
 import com.btvplayer.tv.ui.components.DataUsagePopup
 import com.btvplayer.tv.ui.components.DynamicIslandOverlay
@@ -70,6 +71,7 @@ import com.btvplayer.tv.ui.components.rememberVoiceSearchLauncher
 import com.btvplayer.tv.ui.components.FloatingGlassNavBar
 import com.btvplayer.tv.ui.components.MainTab
 import com.btvplayer.tv.ui.i18n.stringsFor
+import com.btvplayer.tv.ui.i18n.matchLeagueName
 import com.btvplayer.tv.ui.screens.HomeScreen
 import com.btvplayer.tv.ui.screens.LiveTvScreen
 import com.btvplayer.tv.ui.screens.PlaylistSetupScreen
@@ -91,6 +93,16 @@ class MainActivity : ComponentActivity() {
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* handled gracefully */ }
+
+    // Remote keys on TV boxes can be consumed before they reach Compose, so the fullscreen player
+    // gets first refusal here, at the Activity, which is where the key truly lands.
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+            val handled = FullscreenKeyRouter.handler?.invoke(event.keyCode) ?: false
+            if (handled) return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -385,7 +397,7 @@ private fun BTvAppRoot() {
                                 } else {
                                     "GOAL! ${m.homeTeam} $h - $a ${m.awayTeam}"
                                 },
-                                subtitle = "${strings.leagueName(m.league)} • ${m.minuteLabel}",
+                                subtitle = "${strings.matchLeagueName(m)} • ${m.minuteLabel}",
                                 badge = strings.liveBadge
                             )
                         )

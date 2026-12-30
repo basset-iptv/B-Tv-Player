@@ -101,7 +101,9 @@ data class MatchItem(
     val status: MatchStatus = MatchStatus.UPCOMING,
     val minuteLabel: String = "",
     val venue: String = "",
-    val lastEvent: String = ""
+    val lastEvent: String = "",
+    /** True when the fixture comes from the Egypt Cup stage rather than the league. */
+    val isCup: Boolean = false
 )
 
 data class StandingRow(

@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "1.7.1",
+  "versionCode": 17,
+  "versionName": "1.7.2",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٧.١: سهم الشمال جوه ملء الشاشة بقى بيفتح قائمة القنوات فعلاً. ماتشات كأس مصر بقت تظهر مع الدوري المصري. وضفنا ESPN كمصدر تاني لنتائج الدوريات الأوروبية الكبيرة، وشيلنا خانات مفاتيح الـ API القديمة من الإعدادات ورتبناها أنضف.",
-  "changelogEn": "1.7.1: the left arrow inside fullscreen now really opens the channel list. Egypt Cup matches now show together with the Egyptian league. ESPN is added as a second source for the big European leagues, and the old API key fields are gone from Settings."
+  "changelogAr": "تحديث ١.٧.٢: سهم الشمال جوه ملء الشاشة بقى بيتبعت من التطبيق نفسه قبل ما المشغل ياخده، فقائمة القنوات بتفتح. وماتشات كأس مصر (الأهلي والزمالك وبيراميدز) بتظهر لما تختار يوم ٣١ ديسمبر و١ يناير.",
+  "changelogEn": "1.7.2: the fullscreen left arrow is now handled at the app window level before the player can take it, so the channel list opens. Egypt Cup matches (Al Ahly, Zamalek, Pyramids) show when you pick Dec 31 and Jan 1."
 }

@@ -59,6 +59,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.btvplayer.tv.data.MediaItem
 import com.btvplayer.tv.data.MediaType
+import com.btvplayer.tv.player.FullscreenKeyRouter
 import com.btvplayer.tv.player.TvPlayerManager
 import com.btvplayer.tv.ui.components.GlassPillButton
 import com.btvplayer.tv.ui.i18n.AppStrings
@@ -127,6 +128,20 @@ fun VideoPlayerScreen(
     // Channel list inside fullscreen: the left arrow opens it instead of dropping back to Live TV.
     var showChannelList by remember { mutableStateOf(false) }
 
+    // The Activity routes D-pad left here first, because on a TV box the key can be consumed by the
+    // player surface or the window before Compose sees it.
+    DisposableEffect(Unit) {
+        FullscreenKeyRouter.handler = { keyCode ->
+            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT && item.type == MediaType.LIVE) {
+                showChannelList = !showChannelList
+                true
+            } else {
+                false
+            }
+        }
+        onDispose { FullscreenKeyRouter.handler = null }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -158,8 +173,7 @@ fun VideoPlayerScreen(
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
                         if (item.type == MediaType.LIVE) {
-                            // stays in fullscreen: the channel list slides in over the video
-                            showChannelList = !showChannelList
+                            // handled by the Activity router above; nothing to do here
                         } else {
                             playerManager.player.seekTo((playerManager.player.currentPosition - 15_000L).coerceAtLeast(0L))
                             showOsd = true

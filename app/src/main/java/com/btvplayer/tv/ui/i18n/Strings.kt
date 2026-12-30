@@ -2,6 +2,7 @@ package com.btvplayer.tv.ui.i18n
 
 import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.LeagueKey
+import com.btvplayer.tv.data.MatchItem
 
 data class AppStrings(
     val appName: String,
@@ -98,7 +99,8 @@ data class AppStrings(
     val season: (Int) -> String,
     val back: String,
     val noData: String,
-    val leagueName: (LeagueKey) -> String
+    val leagueName: (LeagueKey) -> String,
+    val egyptCup: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -208,7 +210,8 @@ private val ArabicStrings = AppStrings(
             LeagueKey.UCL -> "أبطال أوروبا"
             LeagueKey.AFCON -> "كأس أفريقيا"
         }
-    }
+    },
+    egyptCup = "كأس مصر"
 )
 
 private val EnglishStrings = AppStrings(
@@ -318,8 +321,13 @@ private val EnglishStrings = AppStrings(
             LeagueKey.UCL -> "Champions League"
             LeagueKey.AFCON -> "AFCON"
         }
-    }
+    },
+    egyptCup = "Egypt Cup"
 )
+
+/** The competition label for a fixture: the cup has its own name, everything else uses its league. */
+fun AppStrings.matchLeagueName(match: MatchItem): String =
+    if (match.isCup) egyptCup else leagueName(match.league)
 
 fun stringsFor(lang: AppLanguage): AppStrings =
     if (lang == AppLanguage.AR) ArabicStrings else EnglishStrings

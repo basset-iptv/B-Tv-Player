@@ -49,6 +49,7 @@ import com.btvplayer.tv.data.WatchProgress
 import com.btvplayer.tv.ui.components.GlassPillButton
 import com.btvplayer.tv.ui.components.MainTab
 import com.btvplayer.tv.ui.i18n.AppStrings
+import com.btvplayer.tv.ui.i18n.matchLeagueName
 import com.btvplayer.tv.ui.theme.GlassFocusCard
 import com.btvplayer.tv.ui.theme.GlassSurface
 import com.btvplayer.tv.ui.theme.LiquidPalette
@@ -194,7 +195,7 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = strings.leagueName(featuredMatch.league),
+                                        text = strings.matchLeagueName(featuredMatch),
                                         color = LiquidPalette.TextSecondary,
                                         fontSize = 11.sp
                                     )
