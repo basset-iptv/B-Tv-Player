@@ -2,7 +2,7 @@
   "versionCode": 35,
   "versionName": "1.8.1",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "d0260308c58cd5bdf52b5bb62501d9ebcf1aa2110d1d727c3ef34958bed106d8",
+  "sha256": "01152a495f6c4cee13af77baecc15c0fa12930297dcb5883b5460fb20f2b5250",
   "changelogAr": "تحديث ١.٨.١: تشغيل يوتيوب بقى جوه التطبيق عبر مشغل يوتيوب الرسمي المدمج، فالصورة مابتطلعش بره B Tv Player. OK تشغيل/إيقاف، يمين/شمال تقديم ١٠ ثواني، وBack رجوع. ولو يوتيوب رفض الفيديو بيظهر السبب بالكلام على الشاشة، وشيلنا الإشعار اللي كان بيركب على خانة البحث.",
   "changelogEn": "1.8.1: YouTube playback now happens inside the app through YouTube's official embedded player, so the picture never leaves B Tv Player. OK plays or pauses, left/right seek 10 seconds, Back returns. If YouTube refuses a video the reason is shown in words on screen, and the notification that overlapped the search field is gone."
 }
