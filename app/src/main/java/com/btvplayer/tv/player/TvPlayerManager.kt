@@ -8,8 +8,10 @@ import androidx.media3.common.MediaItem as ExoMediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import com.btvplayer.tv.data.BufferPreset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -49,12 +51,39 @@ class TvPlayerManager(context: Context) {
     val activeRadioUrl = _activeRadioUrl.asStateFlow()
 
     var autoReconnect: Boolean = true
+    private var bufferPreset: BufferPreset = BufferPreset.MEDIUM
     private var lastUrl: String? = null
     private var lastStartMs: Long = 0L
 
+    /**
+     * Applies the buffer preset from Settings. ExoPlayer takes the buffer sizes when it is built,
+     * so an idle player is dropped here and rebuilt with the new sizes on the next play. A player
+     * that is playing right now is left alone and picks the preset up next time it is created.
+     */
+    fun applyBufferPreset(preset: BufferPreset) {
+        synchronized(lock) {
+            if (preset == bufferPreset) return
+            bufferPreset = preset
+            val current = _player
+            if (current != null && !current.isPlaying) {
+                current.release()
+                _player = null
+            }
+        }
+    }
+
     private fun buildPlayer(): ExoPlayer {
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                bufferPreset.minBufferMs,
+                bufferPreset.maxBufferMs,
+                bufferPreset.playbackMs,
+                bufferPreset.afterRebufferMs
+            )
+            .build()
         val built = ExoPlayer.Builder(appContext)
             .setTrackSelector(trackSelector)
+            .setLoadControl(loadControl)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
