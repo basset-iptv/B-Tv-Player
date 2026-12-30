@@ -276,6 +276,7 @@ fun HomeScreen(
                             }
                         }
                     }
+                    }   // outer Row: text block + favourites/YouTube tiles
                 }       // hero Column
             }
         }
@@ -587,7 +588,7 @@ private fun MatchTickerPill(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         highlighted = match.status == MatchStatus.LIVE,
-        modifier = Modifier.width(196.dp)
+        modifier = Modifier.width(212.dp)
     ) {
         Column(
             modifier = Modifier
@@ -603,7 +604,7 @@ private fun MatchTickerPill(
                 Text(
                     text = strings.matchLeagueName(match),
                     color = LiquidPalette.TextSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 8.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -627,14 +628,15 @@ private fun MatchTickerPill(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TeamBadge(name = match.homeTeam, badge = match.homeBadge, size = 18)
+                TeamBadge(name = match.homeTeam, badge = match.homeBadge, size = 15)
                 Text(
-                    text = match.homeTeam,
+                    text = shortTeamName(match.homeTeam),
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
@@ -644,24 +646,24 @@ private fun MatchTickerPill(
                         "VS"
                     },
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(Color(0x2BFFFFFF))
-                        .padding(horizontal = 9.dp, vertical = 2.dp)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
                 )
                 Text(
-                    text = match.awayTeam,
+                    text = shortTeamName(match.awayTeam),
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
-                TeamBadge(name = match.awayTeam, badge = match.awayBadge, size = 18)
+                TeamBadge(name = match.awayTeam, badge = match.awayBadge, size = 15)
             }
         }
     }
@@ -744,5 +746,23 @@ private fun QuickGlassTile(
                 )
             }
         }
+    }
+}
+
+/**
+ * Short but still recognisable team label for the small ticker pills, so a long club name is
+ * abbreviated on purpose ("Crystal P.") instead of being cut mid-word by the layout.
+ */
+private fun shortTeamName(name: String): String {
+    val clean = name.replace(Regex("\\s+(FC|AFC|SC|CF)$"), "").trim()
+    if (clean.length <= 12) return clean
+    val words = clean.split(" ").filter { it.isNotBlank() }
+    return when {
+        words.size >= 2 -> {
+            val last = words.last()
+            val candidate = "${words.first()} ${last.first()}."
+            if (candidate.length <= 12) candidate else words.first().take(10) + "."
+        }
+        else -> clean.take(10) + "."
     }
 }
