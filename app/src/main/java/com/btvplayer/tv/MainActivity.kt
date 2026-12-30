@@ -614,6 +614,10 @@ private fun BTvAppRoot() {
                                     playingQueue = emptyList()
                                     playingItem = channel
                                 },
+                                onPlayMovie = { movie ->
+                                    playingQueue = emptyList()
+                                    playingItem = movie
+                                },
                                 homeSectionOrder = settings.homeSectionOrder,
                                 hiddenHomeSections = settings.hiddenHomeSections
                             )
