@@ -2,7 +2,7 @@
   "versionCode": 19,
   "versionName": "1.7.4",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "",
+  "sha256": "04bd11b1192cabcc6a10113e627a07467effa764e3a83dddc7ebce9c3d996aec",
   "changelogAr": "تحديث ١.٧.٤: لقينا السبب الحقيقي لسهم الشمال — قائمة القنوات كانت بتتفتح فعلاً لكن المشغل كان بيرسم فوقها فمكانتش بتظهر. القائمة بقت فوق الفيديو، والتحديث بقى بيكمّل التركيب لوحده بعد ما تسمح بالتركيب بدل ما تحتاج تدوس كذا مرة.",
   "changelogEn": "1.7.4: found the real cause of the left arrow — the channel list was opening but the player was drawn on top of it, so it never appeared. The list now sits above the video, and the update finishes installing by itself after you allow it instead of needing several presses."
 }
