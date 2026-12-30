@@ -13,20 +13,28 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * Holds the single ExoPlayer used for Live TV, VOD and Radio.
+ *
+ * The player (and its track selector) are created on first use instead of at app start: building an
+ * ExoPlayer costs a fair amount of CPU and memory, and most launches never play anything before the
+ * user picks a channel. Everything else behaves exactly as before.
+ */
 @OptIn(UnstableApi::class)
 class TvPlayerManager(context: Context) {
-    val trackSelector = DefaultTrackSelector(context)
+    private val appContext: Context = context.applicationContext
 
-    val player: ExoPlayer = ExoPlayer.Builder(context)
-        .setTrackSelector(trackSelector)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                .build(),
-            true
-        )
-        .build()
+    private val lock = Any()
+    private var _trackSelector: DefaultTrackSelector? = null
+    private var _player: ExoPlayer? = null
+
+    val trackSelector: DefaultTrackSelector
+        get() = synchronized(lock) {
+            _trackSelector ?: DefaultTrackSelector(appContext).also { _trackSelector = it }
+        }
+
+    val player: ExoPlayer
+        get() = synchronized(lock) { _player ?: buildPlayer().also { _player = it } }
 
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying = _isPlaying.asStateFlow()
@@ -44,8 +52,18 @@ class TvPlayerManager(context: Context) {
     private var lastUrl: String? = null
     private var lastStartMs: Long = 0L
 
-    init {
-        player.addListener(object : Player.Listener {
+    private fun buildPlayer(): ExoPlayer {
+        val built = ExoPlayer.Builder(appContext)
+            .setTrackSelector(trackSelector)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                true
+            )
+            .build()
+        built.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 _isPlaying.value = isPlaying
             }
@@ -60,50 +78,57 @@ class TvPlayerManager(context: Context) {
             override fun onPlayerError(error: PlaybackException) {
                 _error.value = error.localizedMessage ?: "Stream error"
                 if (autoReconnect && lastUrl != null) {
-                    player.prepare()
-                    player.playWhenReady = true
+                    built.prepare()
+                    built.playWhenReady = true
                 }
             }
         })
+        return built
     }
 
     fun playVideo(url: String, startPositionMs: Long = 0L) {
+        val p = player
         _activeRadioUrl.value = null
         lastUrl = url
         lastStartMs = startPositionMs
         _error.value = null
-        player.setMediaItem(ExoMediaItem.fromUri(url))
-        player.prepare()
+        p.setMediaItem(ExoMediaItem.fromUri(url))
+        p.prepare()
         if (startPositionMs > 0L) {
-            player.seekTo(startPositionMs)
+            p.seekTo(startPositionMs)
         }
-        player.playWhenReady = true
+        p.playWhenReady = true
     }
 
     fun playRadio(url: String) {
-        if (_activeRadioUrl.value == url && player.isPlaying) {
-            player.pause()
+        val p = player
+        if (_activeRadioUrl.value == url && p.isPlaying) {
+            p.pause()
             return
         }
         _activeRadioUrl.value = url
         lastUrl = url
         lastStartMs = 0L
         _error.value = null
-        player.setMediaItem(ExoMediaItem.fromUri(url))
-        player.prepare()
-        player.playWhenReady = true
+        p.setMediaItem(ExoMediaItem.fromUri(url))
+        p.prepare()
+        p.playWhenReady = true
     }
 
     fun togglePlayPause() {
-        if (player.isPlaying) player.pause() else player.play()
+        val p = _player ?: return
+        if (p.isPlaying) p.pause() else p.play()
     }
 
     fun stop() {
         _activeRadioUrl.value = null
-        player.stop()
+        _player?.stop()
     }
 
     fun release() {
-        player.release()
+        synchronized(lock) {
+            _player?.release()
+            _player = null
+        }
     }
 }
