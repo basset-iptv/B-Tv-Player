@@ -71,6 +71,7 @@ import com.btvplayer.tv.ui.components.rememberVoiceSearchLauncher
 import com.btvplayer.tv.ui.components.FloatingGlassNavBar
 import com.btvplayer.tv.ui.components.MainTab
 import com.btvplayer.tv.ui.i18n.stringsFor
+import com.btvplayer.tv.ui.i18n.matchLeagueName
 import com.btvplayer.tv.ui.screens.HomeScreen
 import com.btvplayer.tv.ui.screens.LiveTvScreen
 import com.btvplayer.tv.ui.screens.PlaylistSetupScreen
@@ -396,7 +397,7 @@ private fun BTvAppRoot() {
                                 } else {
                                     "GOAL! ${m.homeTeam} $h - $a ${m.awayTeam}"
                                 },
-                                subtitle = "${strings.leagueName(m.league)} • ${m.minuteLabel}",
+                                subtitle = "${strings.matchLeagueName(m)} • ${m.minuteLabel}",
                                 badge = strings.liveBadge
                             )
                         )
