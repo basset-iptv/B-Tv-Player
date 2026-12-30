@@ -330,6 +330,54 @@ fun SettingsScreen(
             }
         }
 
+        item {
+            Text(
+                text = if (settings.language == AppLanguage.AR) "إشعارات الرياضة" else "Sports notifications",
+                color = LiquidPalette.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+        }
+
+        item {
+            GlassSurface(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    IosSettingToggleRow(
+                        icon = Icons.Rounded.SportsSoccer,
+                        iconBg = Color(0xFF22C55E),
+                        label = if (settings.language == AppLanguage.AR) "بداية المباراة" else "Kick-off",
+                        checked = settings.notifyKickoff,
+                        onToggle = { onUpdateSettings(settings.copy(notifyKickoff = !settings.notifyKickoff)) }
+                    )
+                    HorizontalDivider(color = Color(0x1CFFFFFF))
+                    IosSettingToggleRow(
+                        icon = Icons.Rounded.SportsSoccer,
+                        iconBg = Color(0xFF0EA5E9),
+                        label = if (settings.language == AppLanguage.AR) "هدف" else "Goal",
+                        checked = settings.notifyGoal,
+                        onToggle = { onUpdateSettings(settings.copy(notifyGoal = !settings.notifyGoal)) }
+                    )
+                    HorizontalDivider(color = Color(0x1CFFFFFF))
+                    IosSettingToggleRow(
+                        icon = Icons.Rounded.SportsSoccer,
+                        iconBg = Color(0xFFF59E0B),
+                        label = if (settings.language == AppLanguage.AR) "ركلات الترجيح" else "Penalties",
+                        checked = settings.notifyPenalty,
+                        onToggle = { onUpdateSettings(settings.copy(notifyPenalty = !settings.notifyPenalty)) }
+                    )
+                    HorizontalDivider(color = Color(0x1CFFFFFF))
+                    IosSettingToggleRow(
+                        icon = Icons.Rounded.SportsSoccer,
+                        iconBg = Color(0xFF8B5CF6),
+                        label = if (settings.language == AppLanguage.AR) "نهاية المباراة" else "Full time",
+                        checked = settings.notifyFullTime,
+                        onToggle = { onUpdateSettings(settings.copy(notifyFullTime = !settings.notifyFullTime)) }
+                    )
+                }
+            }
+        }
+
         // Grouped iOS 27 Toggles
         item {
             Row(
