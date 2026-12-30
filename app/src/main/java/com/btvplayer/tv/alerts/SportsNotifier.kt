@@ -3,6 +3,7 @@ package com.btvplayer.tv.alerts
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -15,7 +16,9 @@ import com.btvplayer.tv.data.DynamicAlert
  */
 object SportsNotifier {
 
-    private const val CHANNEL_ID = "btv_sports_events"
+    // A new channel id: a channel's sound is fixed when it is created, so an old silent channel
+    // would keep swallowing every match sound on this box.
+    private const val CHANNEL_ID = "btv_sports_events_v2"
 
     fun post(
         context: Context,
@@ -30,9 +33,21 @@ object SportsNotifier {
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Sports events", NotificationManager.IMPORTANCE_HIGH)
-            )
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Sports events",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                enableVibration(false)
+            }
+            manager.createNotificationChannel(channel)
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -42,6 +57,7 @@ object SportsNotifier {
             .setAutoCancel(true)
         if (sound) {
             builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+            builder.setDefaults(NotificationCompat.DEFAULT_SOUND)
         }
         runCatching { manager.notify(id.hashCode(), builder.build()) }
     }
