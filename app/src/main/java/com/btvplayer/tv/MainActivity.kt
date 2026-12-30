@@ -34,6 +34,12 @@ import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.AppSettings
 import com.btvplayer.tv.data.CachedCatalog
+import com.btvplayer.tv.data.DataUsageInfo
+import com.btvplayer.tv.data.ExtrasRepository
+import com.btvplayer.tv.data.PrayerTimes
+import com.btvplayer.tv.data.SpeedTestResult
+import com.btvplayer.tv.data.VideoQuality
+import com.btvplayer.tv.data.WeatherInfo
 import com.btvplayer.tv.data.DynamicAlert
 import com.btvplayer.tv.data.IptvRepository
 import com.btvplayer.tv.data.LeagueKey
@@ -51,7 +57,11 @@ import com.btvplayer.tv.data.UpdateInfo
 import com.btvplayer.tv.data.UpdateRepository
 import com.btvplayer.tv.data.WatchProgress
 import com.btvplayer.tv.player.TvPlayerManager
+import com.btvplayer.tv.ui.components.DataUsagePopup
 import com.btvplayer.tv.ui.components.DynamicIslandOverlay
+import com.btvplayer.tv.ui.components.VoiceSearchHint
+import com.btvplayer.tv.ui.components.WeatherPopup
+import com.btvplayer.tv.ui.components.rememberVoiceSearchLauncher
 import com.btvplayer.tv.ui.components.FloatingGlassNavBar
 import com.btvplayer.tv.ui.components.MainTab
 import com.btvplayer.tv.ui.i18n.stringsFor
@@ -105,6 +115,18 @@ private fun BTvAppRoot() {
     val sportsRepo = remember { SportsRepository() }
     val updateRepo = remember { UpdateRepository(context) }
     val playerManager = remember { TvPlayerManager(context) }
+    val extrasRepo = remember { ExtrasRepository(context) }
+
+    // Top bar extras: data / voice / weather
+    var showDataPopup by remember { mutableStateOf(false) }
+    var showWeatherPopup by remember { mutableStateOf(false) }
+    var showVoiceHint by remember { mutableStateOf(false) }
+    var dataUsage by remember { mutableStateOf(DataUsageInfo(0L, 0L, "")) }
+    var speedResult by remember { mutableStateOf<SpeedTestResult?>(null) }
+    var speedRunning by remember { mutableStateOf(false) }
+    var weather by remember { mutableStateOf<WeatherInfo?>(null) }
+    var prayers by remember { mutableStateOf<PrayerTimes?>(null) }
+    var weatherLoading by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose { playerManager.release() }
@@ -130,7 +152,7 @@ private fun BTvAppRoot() {
     var playingQueue by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
 
     // Sports state
-    var selectedLeague by remember { mutableStateOf(LeagueKey.EGYPT) }
+    var selectedLeague by remember { mutableStateOf(settings.preferredLeagues.firstOrNull() ?: LeagueKey.EGYPT) }
     var matches by remember { mutableStateOf<List<MatchItem>>(emptyList()) }
     var sportsLoading by remember { mutableStateOf(false) }
     val previousScores = remember { mutableMapOf<String, Pair<Int, Int>>() }
@@ -152,6 +174,42 @@ private fun BTvAppRoot() {
 
     val strings = stringsFor(settings.language)
     val layoutDir = if (settings.language == AppLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+    LaunchedEffect(Unit) { dataUsage = extrasRepo.sampleDataUsage() }
+
+    LaunchedEffect(settings.videoQuality) {
+        playerManager.setQuality(settings.videoQuality.maxHeight, settings.videoQuality.maxBitrate)
+    }
+
+    LaunchedEffect(showWeatherPopup, settings.weatherCityId) {
+        if (showWeatherPopup) {
+            weatherLoading = true
+            weather = extrasRepo.fetchWeather(settings.weatherCityId).getOrNull()
+            prayers = extrasRepo.fetchPrayerTimes(settings.weatherCityId).getOrNull()
+            weatherLoading = false
+        }
+    }
+
+    val startVoiceSearch = rememberVoiceSearchLauncher(settings.language) { query ->
+        val q = query.trim()
+        val hit = catalog.liveChannels.firstOrNull { it.title.contains(q, ignoreCase = true) }
+            ?: catalog.movies.firstOrNull { it.title.contains(q, ignoreCase = true) }
+            ?: catalog.series.firstOrNull { it.title.contains(q, ignoreCase = true) }
+        if (hit != null) {
+            playingQueue = emptyList()
+            if (hit.type == MediaType.LIVE) currentTab = MainTab.LIVE
+            playingItem = hit
+        } else {
+            AlertBus.emit(
+                DynamicAlert(
+                    kind = AlertKind.INFO,
+                    title = if (settings.language == AppLanguage.AR) "مفيش نتايج" else "No results",
+                    subtitle = q,
+                    badge = "?"
+                )
+            )
+        }
+    }
 
     playerManager.autoReconnect = settings.autoReconnectEnabled
 
@@ -229,9 +287,15 @@ private fun BTvAppRoot() {
         sportsLoading = false
     }
 
-    LaunchedEffect(selectedLeague, currentTab) {
-        if (currentTab == MainTab.SPORTS) refreshSports(selectedLeague, notifyGoals = false)
-        else if (currentTab == MainTab.HOME) { delay(3_000L); refreshSports(selectedLeague, notifyGoals = false) }
+    LaunchedEffect(selectedLeague, currentTab, settings.preferredLeagues) {
+        if (currentTab == MainTab.SPORTS) {
+            refreshSports(selectedLeague, notifyGoals = false)
+        } else if (currentTab == MainTab.HOME) {
+            delay(3_000L)
+            val homeLeagues = settings.preferredLeagues
+            val homeLeague = if (homeLeagues.size > 1) LeagueKey.ALL else (homeLeagues.firstOrNull() ?: selectedLeague)
+            refreshSports(homeLeague, notifyGoals = false)
+        }
     }
 
     // Periodic live score polling every 60 seconds when reminders exist or matches are live
@@ -361,10 +425,15 @@ private fun BTvAppRoot() {
                         language = settings.language,
                         strings = strings,
                         onSelectTab = { currentTab = it },
-                        onToggleLanguage = {
-                            val next = if (settings.language == AppLanguage.AR) AppLanguage.EN else AppLanguage.AR
-                            persistSettings(settings.copy(language = next))
-                        }
+                        onOpenData = {
+                            dataUsage = extrasRepo.sampleDataUsage()
+                            showDataPopup = true
+                        },
+                        onOpenVoice = {
+                            showVoiceHint = true
+                            startVoiceSearch()
+                        },
+                        onOpenWeather = { showWeatherPopup = true }
                     )
 
                     Box(modifier = Modifier.weight(1f)) {
@@ -460,7 +529,10 @@ private fun BTvAppRoot() {
                                 matches = matches,
                                 reminders = reminders,
                                 loading = sportsLoading,
-                                onSelectLeague = { selectedLeague = it },
+                                onSelectLeague = {
+                                    selectedLeague = it
+                                    persistSettings(settings.copy(preferredLeagues = listOf(it)))
+                                },
                                 onToggleReminder = { match ->
                                     val enabled = !reminders.contains(match.id)
                                     reminders = if (enabled) reminders + match.id else reminders - match.id
@@ -592,6 +664,59 @@ private fun BTvAppRoot() {
                         }
                     }
                 }
+            }
+
+            if (showDataPopup) {
+                DataUsagePopup(
+                    language = settings.language,
+                    usage = dataUsage,
+                    quality = settings.videoQuality,
+                    dataSaver = settings.dataSaverEnabled,
+                    speedResult = speedResult,
+                    speedRunning = speedRunning,
+                    onQualityChange = { q -> persistSettings(settings.copy(videoQuality = q)) },
+                    onToggleDataSaver = { persistSettings(settings.copy(dataSaverEnabled = !settings.dataSaverEnabled)) },
+                    onRunSpeedTest = {
+                        if (!speedRunning) {
+                            speedRunning = true
+                            scope.launch {
+                                speedResult = extrasRepo.runSpeedTest().getOrNull()
+                                speedRunning = false
+                                dataUsage = extrasRepo.sampleDataUsage()
+                            }
+                        }
+                    },
+                    onReset = {
+                        extrasRepo.resetDataUsage()
+                        dataUsage = extrasRepo.sampleDataUsage()
+                    },
+                    onClose = { showDataPopup = false }
+                )
+            }
+
+            if (showWeatherPopup) {
+                WeatherPopup(
+                    language = settings.language,
+                    city = extrasRepo.city(settings.weatherCityId),
+                    cities = extrasRepo.cities,
+                    weather = weather,
+                    prayers = prayers,
+                    loading = weatherLoading,
+                    onCityChange = { id -> persistSettings(settings.copy(weatherCityId = id)) },
+                    onRefresh = {
+                        scope.launch {
+                            weatherLoading = true
+                            weather = extrasRepo.fetchWeather(settings.weatherCityId).getOrNull()
+                            prayers = extrasRepo.fetchPrayerTimes(settings.weatherCityId).getOrNull()
+                            weatherLoading = false
+                        }
+                    },
+                    onClose = { showWeatherPopup = false }
+                )
+            }
+
+            if (showVoiceHint) {
+                VoiceSearchHint(language = settings.language, onClose = { showVoiceHint = false })
             }
 
             // Global Dynamic Island Alert Overlay above EVERYTHING (including Fullscreen Video!)

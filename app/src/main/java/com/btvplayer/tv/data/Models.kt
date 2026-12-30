@@ -151,7 +151,65 @@ data class AppSettings(
     val autoCheckUpdates: Boolean = true,
     val footballDataApiKey: String = "",
     val apiFootballKey: String = "",
-    val updateManifestUrl: String = "https://raw.githubusercontent.com/basset-iptv/B-Tv-Player/main/version.json"
+    val updateManifestUrl: String = "https://raw.githubusercontent.com/basset-iptv/B-Tv-Player/main/version.json",
+    // v1.4.0 additions (all defaulted, so stored settings from older versions keep working)
+    val videoQuality: VideoQuality = VideoQuality.AUTO,
+    val dataSaverEnabled: Boolean = false,
+    val weatherCityId: String = "cairo",
+    val preferredLeagues: List<LeagueKey> = listOf(LeagueKey.EGYPT, LeagueKey.UCL),
+    val launchOnBoot: Boolean = false,
+    val pinnedChannelIds: List<String> = emptyList(),
+    val dataMonthBytes: Long = 0L,
+    val dataMonthKey: String = "",
+    val dataLastTotalBytes: Long = 0L
+)
+
+enum class VideoQuality(val labelAr: String, val labelEn: String, val maxHeight: Int, val maxBitrate: Int) {
+    AUTO("تلقائي", "Auto", 0, 0),
+    SD("SD 720p", "SD 720p", 720, 2_000_000),
+    HD("HD 1080p", "HD 1080p", 1080, 8_000_000),
+    UHD("4K", "4K", 2160, 30_000_000)
+}
+
+data class WeatherCity(
+    val id: String,
+    val nameAr: String,
+    val nameEn: String,
+    val countryCode: String,
+    val latitude: Double,
+    val longitude: Double
+)
+
+data class WeatherInfo(
+    val cityId: String,
+    val tempC: Double,
+    val weatherCode: Int,
+    val isDay: Boolean = true,
+    val descriptionAr: String = "",
+    val descriptionEn: String = ""
+)
+
+data class PrayerTimes(
+    val cityId: String,
+    val fajr: String = "",
+    val sunrise: String = "",
+    val dhuhr: String = "",
+    val asr: String = "",
+    val maghrib: String = "",
+    val isha: String = "",
+    val hijriDate: String = ""
+)
+
+data class DataUsageInfo(
+    val monthBytes: Long,
+    val sessionBytes: Long,
+    val monthLabel: String
+)
+
+data class SpeedTestResult(
+    val downMbps: Double,
+    val bytes: Long,
+    val seconds: Double
 )
 
 data class CachedCatalog(

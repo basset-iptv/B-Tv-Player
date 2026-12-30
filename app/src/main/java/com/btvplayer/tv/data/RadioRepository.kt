@@ -19,6 +19,16 @@ class RadioRepository {
      */
     fun builtInEgyptianStations(): List<RadioStation> = listOf(
         RadioStation(
+            id = "eg_on_sport",
+            nameAr = "أون سبورت إف إم",
+            nameEn = "On Sport FM",
+            frequency = "93.7 FM",
+            streamUrl = "https://carina.streamerr.co:2020/stream/OnSportFM",
+            descriptionAr = "إذاعة رياضية مصرية • تحليل ومتابعة مباشرة",
+            descriptionEn = "Egyptian sports radio - live talk and analysis",
+            accentHex = "#22C55E"
+        ),
+        RadioStation(
             id = "eg_quran_cairo",
             nameAr = "إذاعة القرآن الكريم من القاهرة",
             nameEn = "Quran Radio Cairo",

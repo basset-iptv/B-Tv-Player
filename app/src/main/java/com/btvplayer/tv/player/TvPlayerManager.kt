@@ -115,6 +115,14 @@ class TvPlayerManager(context: Context) {
         p.playWhenReady = true
     }
 
+    /** Applies the quality cap from Settings (SD/HD/4K) to the video track selection. */
+    fun setQuality(maxHeight: Int, maxBitrate: Int) {
+        val builder = trackSelector.buildUponParameters()
+            .setMaxVideoSize(Int.MAX_VALUE, if (maxHeight > 0) maxHeight else Int.MAX_VALUE)
+        if (maxBitrate > 0) builder.setMaxVideoBitrate(maxBitrate)
+        trackSelector.setParameters(builder.build())
+    }
+
     fun togglePlayPause() {
         val p = _player ?: return
         if (p.isPlaying) p.pause() else p.play()
