@@ -1,8 +1,8 @@
 {
-  "versionCode": 27,
-  "versionName": "1.7.12",
+  "versionCode": 28,
+  "versionName": "1.7.13",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "694b53df8c84b0e6662a6c511350993dd82f5cebef2dcce59e400a66c0abad04",
-  "changelogAr": "تحديث ١.٧.١٢: في المشغل بقى فيه اختيار صوت وترجمة من اللي القناة شايلاه فعلاً، وشريط تقدم للأفلام بالوقت والمدة والنسبة، وسهم يمين بيفتح قائمة الخيارات: الجودة (تلقائي/١٠٨٠/٧٢٠/٤٨٠)، مقاس الصورة، المفضلة، الصوت، الترجمة. في الرئيسية بطاقة الماتش الكبيرة اتشالت وحلّ محلها صندوق قنواتك المفضلة وتايل يوتيوب، ونصوص الماتشات بقت متوسطة. الپوپ-أب التلاتة بقوا نفس المقاس وأصغر وبمساحة فاضية أقل، وبانر ملء الشاشة بقى أصغر وأشف.",
-  "changelogEn": "1.7.12: the player now has audio and subtitle pickers built from the tracks the channel actually carries, a VOD progress row with position, duration and percentage, and the right arrow opens the options menu: quality (Auto/1080/720/480), aspect, favourite, audio, subtitles. On Home the big match card is gone and your favourite channels box plus the YouTube slot sit there, with the small match pills vertically centred. The three popups are now one fixed compact size with less empty space, and the fullscreen banner is smaller and more transparent."
+  "sha256": "338fdabebaef25a5d38eeb6eae79beecca78dc55aa59e469646a9e7520277ba4",
+  "changelogAr": "تحديث ١.٧.١٣: شاشتين — قناتين جنب بعض من قايمة الخيارات، ولو القناة التانية مش شغالة بيقول لك ويسيب الأولى شغالة. لقطة شاشة للفيديو من غير تصريح النظام وبتتحفظ في الاستوديو. تايل المفضلة بقى زي تايل يوتيوب بالظبط ويفتح Live TV على المفضلة، والتنقل بيفضل جوّه المفضلة. كروت الماتشات: اسم المسابقة أصغر وأعلى، أسامي الفرق أصغر ومتوسطة، والأسامي الطويلة باختصار مفهوم.",
+  "changelogEn": "1.7.13: two screens — two channels side by side from the options menu, with a clear message and the main channel untouched if the second stream is refused. Screenshot of the video with no system consent dialog, saved to the gallery. The Favorites tile is now exactly like the YouTube tile and opens Live TV on Favorites, with switching staying inside Favorites. Match pills: competition name smaller and higher, team names smaller and centred, long names abbreviated cleanly."
 }
