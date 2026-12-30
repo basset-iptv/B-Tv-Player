@@ -207,7 +207,9 @@ private fun BTvAppRoot() {
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var updateChecking by remember { mutableStateOf(false) }
     var updateProgress by remember { mutableStateOf<Int?>(null) }
-    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    // Restored from the cache: a trip to the system's install-permission screen can recreate the
+    // activity, and the old code then forgot the file it had already downloaded.
+    var downloadedApk by remember { mutableStateOf(updateRepo.cachedUpdateFile()) }
     var updateStatusMsg by remember { mutableStateOf<String?>(null) }
 
     // Dynamic Island global toast
@@ -794,7 +796,18 @@ private fun BTvAppRoot() {
                                     }
                                 },
                                 onInstallUpdate = {
-                                    downloadedApk?.let { apk ->
+                                    val ready = downloadedApk ?: updateRepo.cachedUpdateFile()
+                                    if (ready == null) {
+                                        // Nothing on disk: say so instead of doing nothing at all.
+                                        updateStatusMsg = if (settings.language == AppLanguage.AR) {
+                                            "الملف مش موجود، نزّل التحديث تاني"
+                                        } else {
+                                            "The file is gone, download the update again"
+                                        }
+                                        return@SettingsScreen
+                                    }
+                                    downloadedApk = ready
+                                    ready.let { apk ->
                                         val canInstall =
                                             android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
                                                 context.packageManager.canRequestPackageInstalls()
