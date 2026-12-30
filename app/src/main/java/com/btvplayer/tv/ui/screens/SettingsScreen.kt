@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -72,6 +73,7 @@ fun SettingsScreen(
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onInstallUpdate: () -> Unit,
+    onOpenUpdateInBrowser: () -> Unit,
     onOpenSetup: () -> Unit,
     onClearCache: () -> Unit,
     cacheSizeBytes: Long = 0L,
@@ -143,6 +145,14 @@ fun SettingsScreen(
                                 icon = Icons.Rounded.Refresh,
                                 onClick = onCheckUpdates
                             )
+                            // Always a working way to get the file, even if the in-app download fails.
+                            if (updateInfo != null) {
+                                GlassPillButton(
+                                    label = strings.downloadInBrowser,
+                                    icon = Icons.Rounded.OpenInNew,
+                                    onClick = onOpenUpdateInBrowser
+                                )
+                            }
                         }
                     }
 
