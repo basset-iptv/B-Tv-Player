@@ -33,6 +33,7 @@ import com.btvplayer.tv.alerts.ReminderScheduler
 import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.AppSettings
+import com.btvplayer.tv.data.CacheManager
 import com.btvplayer.tv.data.CachedCatalog
 import com.btvplayer.tv.data.DataUsageInfo
 import com.btvplayer.tv.data.ExtrasRepository
@@ -172,6 +173,9 @@ private fun BTvAppRoot() {
     // Dynamic Island global toast
     var activeAlert by remember { mutableStateOf<DynamicAlert?>(null) }
 
+    // Cache size shown in Settings
+    var cacheSizeBytes by remember { mutableStateOf(0L) }
+
     val strings = stringsFor(settings.language)
     val layoutDir = if (settings.language == AppLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -179,6 +183,18 @@ private fun BTvAppRoot() {
 
     LaunchedEffect(settings.videoQuality) {
         playerManager.setQuality(settings.videoQuality.maxHeight, settings.videoQuality.maxBitrate)
+    }
+
+    LaunchedEffect(settings.bufferPreset) {
+        playerManager.applyBufferPreset(settings.bufferPreset)
+    }
+
+    LaunchedEffect(currentTab) {
+        if (currentTab == MainTab.SETTINGS) {
+            cacheSizeBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                CacheManager.sizeBytes(context)
+            }
+        }
     }
 
     LaunchedEffect(showWeatherPopup, settings.weatherCityId) {
@@ -457,7 +473,9 @@ private fun BTvAppRoot() {
                                         logoUrl = hist.logoUrl,
                                         type = hist.type
                                     )
-                                }
+                                },
+                                homeSectionOrder = settings.homeSectionOrder,
+                                hiddenHomeSections = settings.hiddenHomeSections
                             )
 
                             MainTab.LIVE -> LiveTvScreen(
@@ -648,14 +666,15 @@ private fun BTvAppRoot() {
                                     downloadedApk?.let { updateRepo.launchInstaller(it) }
                                 },
                                 onOpenSetup = { showSetup = true },
+                                cacheSizeBytes = cacheSizeBytes,
                                 onClearCache = {
-                                    store.clearCatalog()
-                                    catalog = CachedCatalog()
+                                    val freed = CacheManager.clear(context)
+                                    cacheSizeBytes = CacheManager.sizeBytes(context)
                                     AlertBus.emit(
                                         DynamicAlert(
                                             kind = AlertKind.INFO,
                                             title = strings.cacheCleared,
-                                            subtitle = "",
+                                            subtitle = CacheManager.formatBytes(freed),
                                             badge = "OK"
                                         )
                                     )
