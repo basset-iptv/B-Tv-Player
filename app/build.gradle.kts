@@ -3,6 +3,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Release keystore: provided by CI secret (BTV_KEYSTORE) or a local keystore/btv-release.jks.
+// When absent, the release build is signed with the same debug key the CI already used, so an
+// APK is always installable. Nothing else about signing changes.
+val releaseKeystorePath: String? = System.getenv("BTV_KEYSTORE")
+    ?: file("../keystore/btv-release.jks").takeIf { it.exists() }?.absolutePath
+
 android {
     namespace = "com.btvplayer.tv"
     compileSdk = 35
@@ -11,18 +17,19 @@ android {
         applicationId = "com.btvplayer.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         vectorDrawables {
             useSupportLibrary = true
         }
+        // The app ships Arabic + English only; this strips the other locales bundled by libraries.
+        resourceConfigurations += listOf("ar", "en")
     }
 
     signingConfigs {
         create("release") {
-            val ks = System.getenv("BTV_KEYSTORE") ?: file("../keystore/btv-release.jks").takeIf { it.exists() }?.absolutePath
-            if (ks != null) {
-                storeFile = file(ks)
+            if (releaseKeystorePath != null) {
+                storeFile = file(releaseKeystorePath)
                 storePassword = System.getenv("BTV_STORE_PASSWORD") ?: ""
                 keyAlias = System.getenv("BTV_KEY_ALIAS") ?: "btv"
                 keyPassword = System.getenv("BTV_KEY_PASSWORD") ?: ""
@@ -31,16 +38,23 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks, optimises and obfuscates: this is what makes the APK small and fast.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = if (releaseKeystorePath != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             applicationIdSuffix = ""
             isDebuggable = true
-            if (System.getenv("BTV_KEYSTORE") != null || file("../keystore/btv-release.jks").exists()) {
+            if (releaseKeystorePath != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
@@ -53,6 +67,12 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+        // Strong skipping: composables with unstable parameters can be skipped and lambdas are
+        // memoised automatically, which removes most needless recomposition in the TV UI.
+        freeCompilerArgs = freeCompilerArgs + listOf(
+            "-P",
+            "plugin:androidx.compose.compiler.plugins.kotlin:strongSkipping=true"
+        )
     }
 
     buildFeatures {
@@ -66,7 +86,14 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/DEPENDENCIES",
+                "/META-INF/LICENSE*",
+                "/META-INF/NOTICE*",
+                "/META-INF/*.kotlin_module",
+                "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+            )
         }
     }
 }
