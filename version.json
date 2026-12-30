@@ -1,8 +1,8 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
+  "versionCode": 4,
+  "versionName": "1.3.0",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تسريع الإقلاع والتنقل وإضافة الاشتراك، مشغل صغير بضغطة وكامل بضغطتين، كل فئات المباشر، الراديو يكمل في الخلفية، قوالب أصغر.",
-  "changelogEn": "Faster boot/navigation/QR add, preview/fullscreen live, all live categories, radio continues, smaller templates."
+  "changelogAr": "نسخة أخف وأسرع: حجم التطبيق أقل بأكثر من النصف، فتح أسرع، تنقل أنعم على الريموت، وتوفير في الذاكرة والبيانات — نفس الشكل ونفس كل المميزات.",
+  "changelogEn": "Lighter and faster: less than half the APK size, quicker launch, smoother D-pad navigation, less memory and data use - same look, same every feature."
 }
