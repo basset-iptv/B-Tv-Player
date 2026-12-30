@@ -152,7 +152,7 @@ private fun BTvAppRoot() {
     var playingQueue by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
 
     // Sports state
-    var selectedLeague by remember { mutableStateOf(LeagueKey.EGYPT) }
+    var selectedLeague by remember { mutableStateOf(settings.preferredLeagues.firstOrNull() ?: LeagueKey.EGYPT) }
     var matches by remember { mutableStateOf<List<MatchItem>>(emptyList()) }
     var sportsLoading by remember { mutableStateOf(false) }
     val previousScores = remember { mutableMapOf<String, Pair<Int, Int>>() }
@@ -287,9 +287,15 @@ private fun BTvAppRoot() {
         sportsLoading = false
     }
 
-    LaunchedEffect(selectedLeague, currentTab) {
-        if (currentTab == MainTab.SPORTS) refreshSports(selectedLeague, notifyGoals = false)
-        else if (currentTab == MainTab.HOME) { delay(3_000L); refreshSports(selectedLeague, notifyGoals = false) }
+    LaunchedEffect(selectedLeague, currentTab, settings.preferredLeagues) {
+        if (currentTab == MainTab.SPORTS) {
+            refreshSports(selectedLeague, notifyGoals = false)
+        } else if (currentTab == MainTab.HOME) {
+            delay(3_000L)
+            val homeLeagues = settings.preferredLeagues
+            val homeLeague = if (homeLeagues.size > 1) LeagueKey.ALL else (homeLeagues.firstOrNull() ?: selectedLeague)
+            refreshSports(homeLeague, notifyGoals = false)
+        }
     }
 
     // Periodic live score polling every 60 seconds when reminders exist or matches are live
@@ -523,7 +529,10 @@ private fun BTvAppRoot() {
                                 matches = matches,
                                 reminders = reminders,
                                 loading = sportsLoading,
-                                onSelectLeague = { selectedLeague = it },
+                                onSelectLeague = {
+                                    selectedLeague = it
+                                    persistSettings(settings.copy(preferredLeagues = listOf(it)))
+                                },
                                 onToggleReminder = { match ->
                                     val enabled = !reminders.contains(match.id)
                                     reminders = if (enabled) reminders + match.id else reminders - match.id
