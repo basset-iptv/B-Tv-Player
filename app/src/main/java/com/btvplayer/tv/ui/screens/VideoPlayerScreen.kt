@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -131,6 +132,8 @@ fun VideoPlayerScreen(
     // Track lists for the options panel; empty when the stream offers no choice.
     var audioChoices by remember { mutableStateOf<List<TvPlayerManager.TrackChoice>>(emptyList()) }
     var textChoices by remember { mutableStateOf<List<TvPlayerManager.TrackChoice>>(emptyList()) }
+    // Quality caps: only caps on what the stream carries, never a promised rendition.
+    var qualityIdx by remember { mutableStateOf(0) }
     LaunchedEffect(item.streamUrl, showOptions) {
         while (true) {
             if (showOptions) {
@@ -456,6 +459,20 @@ fun VideoPlayerScreen(
                                 onClick = { onToggleFavorite(item.id) }
                             )
 
+                            Text(strings.quality, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                qualityCaps.forEachIndexed { index, cap ->
+                                    GlassPillButton(
+                                        label = if (cap == 0) strings.qualityAuto else "${cap}p",
+                                        icon = if (qualityIdx == index) Icons.Rounded.Check else null,
+                                        onClick = {
+                                            qualityIdx = index
+                                            runCatching { playerManager.setMaxVideoHeight(cap) }
+                                        }
+                                    )
+                                }
+                            }
+
                             // Only shown when the stream really carries more than one option.
                             if (audioChoices.size > 1) {
                                 Text(strings.audioTrack, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
@@ -765,3 +782,6 @@ private fun formatClock(ms: Long): String {
     val sec = total % 60L
     return if (h > 0L) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
 }
+
+/** Video height caps for the options menu; 0 is Auto (no cap). */
+private val qualityCaps = listOf(0, 1080, 720, 480)
