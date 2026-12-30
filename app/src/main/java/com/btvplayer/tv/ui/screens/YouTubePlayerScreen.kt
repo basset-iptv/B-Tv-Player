@@ -59,6 +59,7 @@ fun YouTubePlayerScreen(
     var paused by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var diag by remember { mutableStateOf("player: waiting") }
+    var viewSize by remember { mutableStateOf("view=?") }
 
     // Focus has to sit inside this screen or the remote's keys go nowhere: the WebView itself is not
     // focusable, so the Back control is the anchor, and Back leaves the player and nothing else.
@@ -115,6 +116,13 @@ fun YouTubePlayerScreen(
             factory = { ctx ->
                 WebView(ctx).apply {
                     setBackgroundColor(AndroidColor.BLACK)
+                    layoutParams = android.view.ViewGroup.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                        viewSize = "view=" + v.width + "x" + v.height
+                    }
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.mediaPlaybackRequiresUserGesture = false
@@ -190,7 +198,7 @@ fun YouTubePlayerScreen(
         // Temporary: while the picture is being chased, the corner says what the player actually
         // reports (its state, the box it got, and the decoded video size), so a photo is evidence.
         Text(
-            text = diag + "  " + nativeProbe,
+            text = viewSize + "  " + diag + "  " + nativeProbe,
             color = Color(0xFF9FB0C7),
             fontSize = 10.sp,
             modifier = Modifier
@@ -237,8 +245,8 @@ private fun embedHtml(videoId: String): String = """
 <!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}
-  #player{position:absolute;top:0;left:0;width:100%;height:100%}
+  html,body{margin:0;padding:0;background:#000;width:100vw;height:100vh;overflow:hidden}
+  #player{position:absolute;top:0;left:0;width:100vw;height:100vh}
 </style></head>
 <body>
 <div id="player"></div>
@@ -253,18 +261,25 @@ function onYouTubeIframeAPIReady() {
       origin: '$EMBED_ORIGIN', widget_referrer: '$EMBED_ORIGIN'
     },
     events: {
-      'onReady': function (e) { e.target.playVideo(); },
+      'onReady': function (e) {
+        try { e.target.setSize(window.innerWidth, window.innerHeight); } catch (err) {}
+        e.target.playVideo();
+      },
       'onStateChange': function (e) { try { BtvBridge.onState('' + e.data); } catch (err) {} },
       'onError': function (e) { try { BtvBridge.onError('' + e.data); } catch (err) {} }
     }
   });
 }
+window.addEventListener('resize', function () {
+  try { if (player && player.setSize) player.setSize(window.innerWidth, window.innerHeight); } catch (err) {}
+});
 setInterval(function () {
   try {
     var el = document.getElementById('player');
     var v = document.querySelector('video');
     var st = (player && player.getPlayerState) ? player.getPlayerState() : 'none';
-    var msg = 'state=' + st + ' box=' + el.clientWidth + 'x' + el.clientHeight +
+    var msg = 'state=' + st + ' win=' + window.innerWidth + 'x' + window.innerHeight +
+      ' box=' + el.clientWidth + 'x' + el.clientHeight +
       ' video=' + (v ? (v.videoWidth + 'x' + v.videoHeight) : 'none') +
       ' frame=' + (v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : '?');
     BtvBridge.onDiag(msg);
