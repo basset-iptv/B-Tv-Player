@@ -6,6 +6,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -128,10 +134,6 @@ fun VideoPlayerScreen(
     val currentIdx = channelQueue.indexOfFirst { it.id == item.id }
     // Channel list inside fullscreen: the left arrow opens it instead of dropping back to Live TV.
     var showChannelList by remember { mutableStateOf(false) }
-
-    // TEMPORARY: a small on-screen line that names the key the box actually sends, which handler saw
-    // it and whether the channel list toggled. One photo of it settles the left arrow for good.
-    var keyLog by remember { mutableStateOf("keys: waiting") }
     val channelListFocus = remember { FocusRequester() }
 
     // The list has to own the D-pad while it is open, otherwise up/down would keep zapping the
@@ -146,22 +148,12 @@ fun VideoPlayerScreen(
             runCatching { focusRequester.requestFocus() }
         }
     }
-    fun logKey(source: String, keyCode: Int, action: Int) {
-        val actionName = when (action) {
-            android.view.KeyEvent.ACTION_DOWN -> "DOWN"
-            android.view.KeyEvent.ACTION_UP -> "UP"
-            else -> "A$action"
-        }
-        keyLog = "$source key=$keyCode(${android.view.KeyEvent.keyCodeToString(keyCode)}) $actionName " +
-            "screen=PLAYER:${item.type} list=${if (showChannelList) "ON" else "off"}"
-    }
 
     // The Activity routes D-pad left here first, because on a TV box the key can be consumed by the
     // player surface or the window before Compose sees it.
     DisposableEffect(Unit) {
         FullscreenKeyRouter.handler = { keyCode ->
             if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT && item.type == MediaType.LIVE) {
-                logKey("ACTIVITY", keyCode, android.view.KeyEvent.ACTION_DOWN)
                 showChannelList = !showChannelList
                 true
             } else {
@@ -181,7 +173,6 @@ fun VideoPlayerScreen(
             // so the handler has to see them before the surface does.
             .onPreviewKeyEvent { event ->
                 if (event.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
-                logKey("COMPOSE", event.nativeKeyEvent.keyCode, event.nativeKeyEvent.action)
                 if (showChannelList) {
                     when (event.nativeKeyEvent.keyCode) {
                         KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_LEFT -> {
@@ -270,21 +261,6 @@ fun VideoPlayerScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // TEMPORARY diagnostic line (top-left). It is drawn AFTER the player view on purpose: an
-        // AndroidView paints over anything declared before it, which is why the channel list never
-        // showed even when the state toggled. Removed once the left arrow is confirmed on the box.
-        Text(
-            text = "v${com.btvplayer.tv.BuildConfig.VERSION_NAME} PLAYER:${item.type} | $keyLog",
-            color = Color(0xCCFFFFFF),
-            fontSize = 11.sp,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(10.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0x99000000))
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-
         if (showChannelList && item.type == MediaType.LIVE) {
             // Channel list inside fullscreen, so zapping never leaves the player.
             GlassSurface(
@@ -309,9 +285,9 @@ fun VideoPlayerScreen(
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(channelQueue, key = { it.id }) { channel ->
                             val isCurrent = channel.id == item.id
-                            GlassPillButton(
+                            ChannelListRow(
                                 label = if (channel.channelNumber > 0) "${channel.channelNumber}  ${channel.title}" else channel.title,
-                                primary = isCurrent,
+                                isCurrent = isCurrent,
                                 onClick = {
                                     showChannelList = false
                                     if (!isCurrent) onSwitchChannel(channel)
@@ -420,5 +396,55 @@ fun VideoPlayerScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * A channel row in the fullscreen list. It is drawn over live video, so the colours cannot be
+ * translucent: a light pill over a bright frame left the name unreadable. Focused is a solid white
+ * pill with dark text, everything else is near-solid dark with white text.
+ */
+@Composable
+private fun ChannelListRow(
+    label: String,
+    isCurrent: Boolean,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val bg = if (focused) Color.White else Color(0xE6101A2B)
+    val fg = if (focused) Color(0xFF0B1220) else Color.White
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(bg)
+            .border(
+                width = if (isCurrent) 2.dp else 1.dp,
+                color = if (isCurrent) LiquidPalette.EmeraldLive else Color(0x33FFFFFF),
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .focusable(interactionSource = interaction)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (isCurrent) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(if (focused) Color(0xFF0B1220) else LiquidPalette.EmeraldLive)
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = label,
+            color = fg,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

@@ -113,7 +113,13 @@ class UpdateRepository(private val context: Context) {
             }
         }
 
-    fun launchInstaller(apkFile: File) {
+    /** The update already downloaded on this device, if it is still there and looks complete. */
+    fun cachedUpdateFile(): File? {
+        val f = File(File(context.cacheDir, "updates"), "BTvPlayer-update.apk")
+        return if (f.exists() && f.length() > 1_000_000L) f else null
+    }
+
+    fun launchInstaller(apkFile: File): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !context.packageManager.canRequestPackageInstalls()
         ) {
@@ -122,7 +128,7 @@ class UpdateRepository(private val context: Context) {
                 Uri.parse("package:${context.packageName}")
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(permIntent)
-            return
+            return false
         }
         val uri = FileProvider.getUriForFile(
             context,
@@ -134,6 +140,8 @@ class UpdateRepository(private val context: Context) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(intent)
+        // A TV box can answer this with nothing installed to handle it. That used to be silent, so
+        // the button looked dead; the result tells the caller to show what went wrong.
+        return runCatching { context.startActivity(intent) }.isSuccess
     }
 }

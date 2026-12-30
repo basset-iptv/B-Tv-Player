@@ -1,8 +1,8 @@
 {
-  "versionCode": 19,
-  "versionName": "1.7.4",
+  "versionCode": 20,
+  "versionName": "1.7.5",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "04bd11b1192cabcc6a10113e627a07467effa764e3a83dddc7ebce9c3d996aec",
-  "changelogAr": "تحديث ١.٧.٤: لقينا السبب الحقيقي لسهم الشمال — قائمة القنوات كانت بتتفتح فعلاً لكن المشغل كان بيرسم فوقها فمكانتش بتظهر. القائمة بقت فوق الفيديو، والتحديث بقى بيكمّل التركيب لوحده بعد ما تسمح بالتركيب بدل ما تحتاج تدوس كذا مرة.",
-  "changelogEn": "1.7.4: found the real cause of the left arrow — the channel list was opening but the player was drawn on top of it, so it never appeared. The list now sits above the video, and the update finishes installing by itself after you allow it instead of needing several presses."
+  "sha256": "",
+  "changelogAr": "تحديث ١.٧.٥: سهم الشمال خلاص شغال — شكراً على الصورة. شلنا سطر التشخيص من الشاشة، وصلّحنا اسم القناة اللي كان مش بيتقري في القائمة المفتوحة (بقى واضح على أي خلفية وفي كل الثيمات). والتركيب بقى أضمن: بيكمّل لوحده بعد السماح بالتركيب، ولو الملف اتمسح بيقولك تنزّله تاني بدل ما الزرار يبان مش شغال.",
+  "changelogEn": "1.7.5: the left arrow is confirmed working. The diagnostic line is gone from the screen, and the channel name that was unreadable in the open list is fixed (clear on any background and in every theme). Installs are more reliable too: they continue by themselves after you allow installs, and if the downloaded file is gone the app tells you to download it again instead of the button looking dead."
 }
