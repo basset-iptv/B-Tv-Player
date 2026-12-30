@@ -210,6 +210,9 @@ fun VideoPlayerScreen(
     }
     // Holding OK opens the small options panel, as his reference banner says.
     var showOptions by remember { mutableStateOf(false) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val bannerFocus = remember { FocusRequester() }
+    var bannerFocused by remember { mutableStateOf(false) }
     LaunchedEffect(item.streamUrl, showOptions) {
         while (true) {
             if (showOptions) {
@@ -297,11 +300,11 @@ fun VideoPlayerScreen(
                             if (channelQueue.size > 1 && currentIdx >= 0) {
                                 onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size])
                             }
-                        } else if (!showOptions) {
-                            // Movies and series: UP opens the options strip so left and right stay
-                            // free for seeking.
-                            showOsd = true
+                        } else if (!showOptions && !showOsd) {
+                            // Movies and series: UP opens the options strip only while the bottom
+                            // bar is hidden, so the bar's buttons stay reachable when it shows.
                             showOptions = true
+                            showOsd = true
                         }
                         showOsd = true
                         true
@@ -312,6 +315,12 @@ fun VideoPlayerScreen(
                         }
                         if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
                             onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size])
+                        } else if (item.type != MediaType.LIVE && !showOptions) {
+                            // Movies and series: down puts the remote on the bottom bar so its
+                            // buttons (play, restart, fit, favourite) can actually be used.
+                            showOsd = true
+                            bannerFocused = true
+                            runCatching { bannerFocus.requestFocus() }
                         }
                         showOsd = true
                         true
@@ -320,9 +329,11 @@ fun VideoPlayerScreen(
                         if (showOptions) {
                             showOptions = false
                         } else if (item.type == MediaType.LIVE) {
-                            // Same toggle as the Activity router. Whichever of the two sees the key
-                            // first opens the list, and the other one never runs for that press.
-                            showChannelList = !showChannelList
+                            if (showChannelList) {
+                                showChannelList = false
+                            } else if (!showOsd) {
+                                showChannelList = true
+                            }
                         } else {
                             val step = 15_000L * (1 + event.nativeKeyEvent.repeatCount / 3)
                             playerManager.player.seekTo(
@@ -336,9 +347,14 @@ fun VideoPlayerScreen(
                         if (showChannelList) {
                             showChannelList = false
                         } else if (item.type == MediaType.LIVE) {
-                            // Live: RIGHT opens the options strip at once, even over the banner.
-                            showOsd = true
-                            showOptions = !showOptions
+                            // Live: the side panels open only while the banner is hidden, so they
+                            // can never land on top of it.
+                            if (showOptions) {
+                                showOptions = false
+                            } else if (!showOsd) {
+                                showOptions = true
+                                showOsd = true
+                            }
                         } else {
                             // Movies and series: RIGHT seeks, and holding it accelerates.
                             val step = 15_000L * (1 + event.nativeKeyEvent.repeatCount / 3)
@@ -351,7 +367,10 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_BACK -> {
-                        if (showOptions) {
+                        if (bannerFocused) {
+                            bannerFocused = false
+                            focusManager.clearFocus()
+                        } else if (showOptions) {
                             showOptions = false
                         } else if (showChannelList) {
                             showChannelList = false
@@ -528,6 +547,7 @@ fun VideoPlayerScreen(
                     positionMs = positionMs,
                     durationMs = durationMs,
                     showOptions = showOptions,
+                    focusRequester = bannerFocus,
                     onBack = onBack,
                     onPrev = {
                         if (currentIdx >= 0 && channelQueue.isNotEmpty()) {
@@ -628,6 +648,7 @@ private fun PlayerInfoBanner(
     positionMs: Long,
     durationMs: Long,
     showOptions: Boolean,
+    focusRequester: FocusRequester,
     onBack: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -706,7 +727,8 @@ private fun PlayerInfoBanner(
                         label = "",
                         icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         primary = true,
-                        onClick = onTogglePlay
+                        onClick = onTogglePlay,
+                        modifier = Modifier.focusRequester(focusRequester)
                     )
                     if (hasNeighbours) {
                         GlassPillButton(label = "", icon = Icons.Rounded.SkipNext, onClick = onNext)
