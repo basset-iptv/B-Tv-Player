@@ -37,7 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -197,14 +197,16 @@ fun LiveTvScreen(
                             highlighted = isSel,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .onKeyEvent { ev ->
+                                // Preview phase so the press is handled before the card's own click,
+                                // which is what made a held D-pad press never reach the favourite toggle.
+                                .onPreviewKeyEvent { ev ->
                                     if (ev.key != Key.DirectionCenter && ev.key != Key.Enter) {
                                         false
                                     } else if (ev.type == KeyEventType.KeyDown) {
                                         if (pressedAt == 0L) pressedAt = System.currentTimeMillis()
                                         false
                                     } else if (ev.type == KeyEventType.KeyUp) {
-                                        val held = System.currentTimeMillis() - pressedAt
+                                        val held = if (pressedAt == 0L) 0L else System.currentTimeMillis() - pressedAt
                                         pressedAt = 0L
                                         if (held >= 600L) {
                                             // long press: toggle favourite and swallow the click
