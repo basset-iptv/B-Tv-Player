@@ -1,6 +1,7 @@
 package com.btvplayer.tv.data
 
 import android.content.Context
+import com.btvplayer.tv.ui.theme.ThemeKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
@@ -17,6 +18,20 @@ class LocalStore(private val context: Context) {
 
     fun saveSettings(settings: AppSettings) {
         prefs.edit().putString("settings_json", gson.toJson(settings)).apply()
+    }
+
+    /**
+     * The theme is also kept on its own plain string key. It is read before the first frame is
+     * drawn, and it does not depend on the big settings JSON parsing successfully, so the picked
+     * theme always survives a restart.
+     */
+    fun loadTheme(): ThemeKey {
+        val raw = prefs.getString("theme_key", null) ?: return ThemeKey.default
+        return ThemeKey.values().firstOrNull { it.name == raw } ?: ThemeKey.default
+    }
+
+    fun saveTheme(theme: ThemeKey) {
+        prefs.edit().putString("theme_key", theme.name).commit()
     }
 
     fun loadPlaylists(): List<PlaylistConfig> {
