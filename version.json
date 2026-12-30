@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "1.4.1",
+  "versionCode": 7,
+  "versionName": "1.4.2",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٤.١: إصلاح النوافذ الزجاجية — لما تفتح نافذة البيانات أو الطقس أو البحث الصوتي، التحكم بيروح جواها على طول. زرار الرجوع بيقفل النافذة الأول ومش بيقفل التطبيق. والنافذة بتتقفل لوحدها لما تشغل فيديو ملء الشاشة.",
-  "changelogEn": "1.4.1: popup fix. Opening the data, weather or voice search popup now moves the remote focus into it. Back closes the popup first and never closes the app. Any open popup closes by itself when video goes fullscreen."
+  "changelogAr": "تحديث ١.٤.٢: إصلاح التنقل جوه النوافذ الزجاجية — أول ما تفتح نافذة البيانات أو الطقس أو البحث الصوتي، التحكم بيروح على أول زرار جواها، والريموت بيتحرك جوه النافذة بس ومش بيخرج للشاشة اللي وراها. تقدر تختار الجودة وتشغّل قياس السرعة وتختار المدينة عادي.",
+  "changelogEn": "1.4.2: navigation inside the glass popups. Opening the data, weather or voice search popup now puts the remote on the first control inside it, and the D-pad moves only within the popup instead of escaping to the screen behind. Quality, speed test and city selection are reachable again."
 }
