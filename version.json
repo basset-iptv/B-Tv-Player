@@ -1,8 +1,8 @@
 {
-  "versionCode": 17,
-  "versionName": "1.7.2",
+  "versionCode": 18,
+  "versionName": "1.7.3",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "c1806250817c43ec70c1cee7b68f53c24c21cc0b28bc5ca36d8017f6d88a3f8d",
-  "changelogAr": "تحديث ١.٧.٢: سهم الشمال جوه ملء الشاشة بقى بيوصل للتطبيق قبل ما المشغل ياخده، فقائمة القنوات بتفتح. وماتشات كأس مصر (الأهلي والزمالك وبيراميدز) بتظهر لما تختار ٣١ ديسمبر و١ يناير، وبقت متسمّاة «كأس مصر».",
-  "changelogEn": "1.7.2: the fullscreen left arrow is now handled at the app window before the player can take it, so the channel list opens. Egypt Cup matches (Al Ahly, Zamalek, Pyramids) show when you pick Dec 31 and Jan 1, and are labelled Egypt Cup."
+  "sha256": "",
+  "changelogAr": "تحديث ١.٧.٣: سهم الشمال في ملء الشاشة بقى بيتعامل معاه في مكانين، في التطبيق وفي المشغل، فأي واحد فيهم بيشوف الزر بيفتح قائمة القنوات. وضفنا سطر صغير أعلى الشاشة بيوري كود الزر اللي الريموت بيبعته فعلاً وحالة القائمة، عشان صورة واحدة تحدد المشكلة لو لسه موجودة.",
+  "changelogEn": "1.7.3: the fullscreen left arrow is now handled in both places, the app window and the player itself, so whichever sees the key opens the channel list. A small line at the top of the screen shows the exact key code the remote sends and the list state, so one photo settles it if anything is still off."
 }
