@@ -2,7 +2,7 @@
   "versionCode": 26,
   "versionName": "1.7.11",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "",
+  "sha256": "4dfb991a6b3e62390c020283731f2f771c834c700692adf3ae82f4b7f715e2c2",
   "changelogAr": "تحديث ١.٧.١١: شريط ماتشاتك بقى صغير في أول البطاقة الرئيسية وسايب مكان تايل يوتيوب وباقي الصفحة، والبطاقة الرئيسية بترجع تظهر كاملة لما ترجع لفوق. في البث المباشر: خانة البحث مش بتفتح الكيبورد لما تعدي عليها، بتفتح لما تدوس OK. وبانر ملء الشاشة بقى أصغر وشبه شفاف، وتغيير القنوات بقى أسرع، وقائمة القنوات سايباها شفافة والفيديو شغال وراها، والتنقل بين الصفوف بقى واضح.",
   "changelogEn": "1.7.11: your match ticker is now a small strip at the top of the hero, leaving the room for the YouTube tile and the rest of the page, and the hero comes back in full when you scroll back up. In Live TV the search field no longer opens the keyboard just by moving onto it, only when you press OK. The fullscreen banner is smaller and semi-transparent, channel switching is faster, and the channel list stays see-through with the video playing behind it and a clearly visible highlight as you move between rows."
 }
