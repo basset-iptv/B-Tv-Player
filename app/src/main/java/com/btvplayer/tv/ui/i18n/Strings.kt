@@ -126,7 +126,13 @@ data class AppStrings(
     val screenshot: String,
     val shotSaved: String,
     val shotFailed: String,
-    val turnOff: String
+    val turnOff: String,
+    val youtubeTitle: String,
+    val youtubeSearch: String,
+    val youtubeSearchHint: String,
+    val youtubeEmpty: String,
+    val youtubeFailed: String,
+    val youtubeRetry: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -263,7 +269,13 @@ private val ArabicStrings = AppStrings(
     screenshot = "لقطة شاشة",
     shotSaved = "الصورة اتحفظت",
     shotFailed = "مش قادر آخد الصورة من القناة دي",
-    turnOff = "اقفلها"
+    turnOff = "اقفلها",
+    youtubeTitle = "يوتيوب",
+    youtubeSearch = "بحث",
+    youtubeSearchHint = "اكتب اسم الفيديو أو القناة",
+    youtubeEmpty = "مفيش نتايج",
+    youtubeFailed = "يوتيوب ماردّش",
+    youtubeRetry = "جرّب تاني"
 )
 
 private val EnglishStrings = AppStrings(
@@ -400,7 +412,13 @@ private val EnglishStrings = AppStrings(
     screenshot = "Screenshot",
     shotSaved = "Saved",
     shotFailed = "Cannot capture this channel",
-    turnOff = "Turn off"
+    turnOff = "Turn off",
+    youtubeTitle = "YouTube",
+    youtubeSearch = "Search",
+    youtubeSearchHint = "Video or channel name",
+    youtubeEmpty = "Nothing found",
+    youtubeFailed = "YouTube did not answer",
+    youtubeRetry = "Try again"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
