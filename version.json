@@ -1,8 +1,8 @@
 {
-  "versionCode": 28,
-  "versionName": "1.7.13",
+  "versionCode": 29,
+  "versionName": "1.7.14",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "338fdabebaef25a5d38eeb6eae79beecca78dc55aa59e469646a9e7520277ba4",
-  "changelogAr": "تحديث ١.٧.١٣: شاشتين — قناتين جنب بعض من قايمة الخيارات، ولو القناة التانية مش شغالة بيقول لك ويسيب الأولى شغالة. لقطة شاشة للفيديو من غير تصريح النظام وبتتحفظ في الاستوديو. تايل المفضلة بقى زي تايل يوتيوب بالظبط ويفتح Live TV على المفضلة، والتنقل بيفضل جوّه المفضلة. كروت الماتشات: اسم المسابقة أصغر وأعلى، أسامي الفرق أصغر ومتوسطة، والأسامي الطويلة باختصار مفهوم.",
-  "changelogEn": "1.7.13: two screens — two channels side by side from the options menu, with a clear message and the main channel untouched if the second stream is refused. Screenshot of the video with no system consent dialog, saved to the gallery. The Favorites tile is now exactly like the YouTube tile and opens Live TV on Favorites, with switching staying inside Favorites. Match pills: competition name smaller and higher, team names smaller and centred, long names abbreviated cleanly."
+  "sha256": "2a8dacb7338dac1ca9953d18af0707c52fb5c075d9c34cdd686e418708c26089",
+  "changelogAr": "تحديث ١.٧.١٤: قايمة الخيارات بقت شريط رفيع بطول الشاشة على اليمين بنفس شفافية البانر، وكل بند بيفتح اختياراته. في البث المباشر سهم اليمين بيفتحه على طول حتى والبائب ظاهر، وفي الأفلام والمسلسلات سهم فوق بيفتحه عشان يمين وشمال يفضلوا للتقديم. البانر أصغر وصف واحد فيه الاسم والأزرار وسطر البرنامج تحته والشعار من غير إطار، وكل أزراره بتوصلها بالريموت. لستة القنوات بنفس شفافية البانر والصف المختار واضح. وشريط التقدم أكبر وبيوضح المتبقي والنسبة والتقديم بيتسارع مع الضغط.",
+  "changelogEn": "1.7.14: the options are now a slim full-height strip on the right with the banner's transparency, and each item opens its own choices. In live the right arrow opens it at once, even over the banner; in movies and series the up arrow opens it so left/right stay for seeking. The banner is smaller, one row with the name and the controls together, the programme line underneath and a frameless logo, and every button is reachable with the remote. The channel list matches the banner's transparency with a clearly readable focused row, and the VOD bar is larger with remaining time, percentage and accelerating skips."
 }
