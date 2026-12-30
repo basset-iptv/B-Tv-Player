@@ -18,6 +18,15 @@ import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
 class UpdateRepository(private val context: Context) {
+    companion object {
+        /**
+         * The downloaded update, kept while he is on the system's "install unknown apps" screen.
+         * onResume finishes the install from it instead of making him press update again.
+         */
+        @Volatile
+        var pendingInstallApk: java.io.File? = null
+    }
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
