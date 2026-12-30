@@ -49,7 +49,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
@@ -133,7 +132,7 @@ fun GlassSheet(
                 if (direction == null) {
                     false
                 } else {
-                    if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount == 0) {
+                    if (ev.type == KeyEventType.KeyDown) {
                         focusManager.moveFocus(direction)
                     }
                     // Direction keys are swallowed here, so focus can never walk out to the screen
