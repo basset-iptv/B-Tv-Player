@@ -156,6 +156,18 @@ class TvPlayerManager(context: Context) {
         return out
     }
 
+    /**
+     * Caps the video rendition the player may pick. 0 means no cap (Auto). This only limits the
+     * renditions the stream already carries; it never invents a quality the stream does not have.
+     */
+    fun setMaxVideoHeight(height: Int) {
+        val p = player
+        val maxH = if (height <= 0) Int.MAX_VALUE else height
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setMaxVideoSize(Int.MAX_VALUE, maxH)
+            .build()
+    }
+
     fun selectTrack(choice: TrackChoice) {
         val p = player
         val groups = p.currentTracks.groups
