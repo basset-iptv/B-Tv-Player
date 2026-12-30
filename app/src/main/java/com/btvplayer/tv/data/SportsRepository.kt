@@ -40,8 +40,15 @@ class SportsRepository {
         for (league in targetLeagues) {
             val leagueMatches = mutableListOf<MatchItem>()
 
+            // 0) LiveScore public feed: free, no key, and the only one of these that carries
+            //    the Egyptian Premier League. Used for Egypt + UCL, with the key-based feeds as
+            //    an extra source and ESPN as the fallback below.
+            if (league == LeagueKey.EGYPT || league == LeagueKey.UCL) {
+                runCatching { leagueMatches.addAll(fetchFromLiveScore(league)) }
+            }
+
             // 1) Optional user-provided API-Football v3 key (best coverage for Egypt PL + AFCON)
-            if (settings.apiFootballKey.isNotBlank() && league.apiFootballId > 0) {
+            if (leagueMatches.isEmpty() && settings.apiFootballKey.isNotBlank() && league.apiFootballId > 0) {
                 runCatching { leagueMatches.addAll(fetchFromApiFootball(league, settings.apiFootballKey.trim())) }
             }
 
@@ -71,6 +78,105 @@ class SportsRepository {
                 }
             }.thenBy { it.kickoffEpochMs }
         )
+    }
+
+    // ---------------- LiveScore public feed ----------------
+
+    private var liveScoreCache: Pair<Long, List<MatchItem>>? = null
+
+    private fun liveScoreDates(): List<String> {
+        val fmt = SimpleDateFormat("yyyyMMdd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        val now = System.currentTimeMillis()
+        return listOf(now - 86_400_000L, now, now + 86_400_000L).map { fmt.format(Date(it)) }
+    }
+
+    /** Pulls Egypt Premier League / UEFA Champions League fixtures from LiveScore's public JSON. */
+    private fun fetchFromLiveScore(league: LeagueKey): List<MatchItem> {
+        val cached = liveScoreCache
+        val now = System.currentTimeMillis()
+        val all: List<MatchItem> = if (cached != null && now - cached.first < 60_000L) {
+            cached.second
+        } else {
+            val collected = mutableListOf<MatchItem>()
+            for (date in liveScoreDates()) {
+                val url = "https://prod-public-api.livescore.com/v1/api/app/date/soccer/$date/0?locale=en"
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) B-Tv-Player/1.4")
+                    .build()
+                runCatching {
+                    client.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use
+                        val root = JSONObject(resp.body?.string().orEmpty())
+                        val stages = root.optJSONArray("Stages") ?: return@use
+                        for (i in 0 until stages.length()) {
+                            val stage = stages.getJSONObject(i)
+                            val country = stage.optString("Cnm")
+                            val comp = stage.optString("Snm")
+                            val key = when {
+                                country == "Egypt" && comp.contains("Premier League", ignoreCase = true) -> LeagueKey.EGYPT
+                                country == "Europe" && comp.contains("Champions League", ignoreCase = true) -> LeagueKey.UCL
+                                else -> null
+                            } ?: continue
+                            val events = stage.optJSONArray("Events") ?: continue
+                            for (j in 0 until events.length()) {
+                                parseLiveScoreEvent(events.getJSONObject(j), key)?.let { collected.add(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            liveScoreCache = now to collected
+            collected
+        }
+        return all.filter { it.league == league }
+    }
+
+    private fun parseLiveScoreEvent(ev: JSONObject, league: LeagueKey): MatchItem? {
+        val home = ev.optJSONArray("T1")?.optJSONObject(0) ?: return null
+        val away = ev.optJSONArray("T2")?.optJSONObject(0) ?: return null
+        val homeName = home.optString("Nm").ifBlank { return null }
+        val awayName = away.optString("Nm").ifBlank { return null }
+        val eps = ev.optString("Eps").uppercase(Locale.US)
+        val status = when (eps) {
+            "NS" -> MatchStatus.UPCOMING
+            "FT", "AET", "AP", "ABD", "AWD", "CANC", "PST" -> MatchStatus.FINISHED
+            else -> MatchStatus.LIVE
+        }
+        val kickoff = parseLiveScoreDate(ev.optString("Esd"))
+        val minute = when (eps) {
+            "H1" -> "1H"
+            "HT" -> "HT"
+            "H2" -> "2H"
+            "ET" -> "ET"
+            "PEN" -> "PEN"
+            "NS" -> ""
+            "FT", "AET", "AP" -> "FT"
+            else -> eps
+        }
+        return MatchItem(
+            id = "ls_" + ev.optString("Eid") + "_" + league.name,
+            league = league,
+            homeTeam = homeName,
+            awayTeam = awayName,
+            homeBadge = "",
+            awayBadge = "",
+            homeScore = ev.optString("Tr1").toIntOrNull(),
+            awayScore = ev.optString("Tr2").toIntOrNull(),
+            kickoffEpochMs = kickoff,
+            displayTime = if (kickoff > 0) timeOutFmt.format(Date(kickoff)) else "",
+            status = status,
+            minuteLabel = minute,
+            lastEvent = if (status == MatchStatus.LIVE) "LIVE" else ""
+        )
+    }
+
+    private fun parseLiveScoreDate(raw: String): Long {
+        if (raw.length < 14) return 0L
+        return runCatching {
+            val fmt = SimpleDateFormat("yyyyMMddHHmmss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+            fmt.parse(raw)?.time ?: 0L
+        }.getOrDefault(0L)
     }
 
     private fun fetchFromEspn(league: LeagueKey): List<MatchItem> {
