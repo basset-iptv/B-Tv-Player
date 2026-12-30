@@ -1,8 +1,8 @@
 {
-  "versionCode": 12,
-  "versionName": "1.6.2",
+  "versionCode": 13,
+  "versionName": "1.6.3",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٦.٢: إصلاح حفظ الثيم — الثيم اللي تختاره بيفضل معاك بعد ما تقفل البرنامج وتفتحه تاني، وبقى بيتقرأ قبل ما الشاشة تظهر فمش بيرجع للافتراضي.",
-  "changelogEn": "1.6.2: the picked theme now survives a restart. It is saved on its own key and read before the first frame, so the app no longer comes back on the default theme."
+  "changelogAr": "تحديث ١.٦.٣: اختيار أي يوم في الرياضة — دوس على التاريخ وهتفتح نافذة زجاجية تختار منها أي يوم من شهر فات لشهر جاي، مع أسهم لليوم اللي قبله واللي بعده. والقنوات المباشرة: ضغطة بتشغل القناة في المشغل المصغر، وضغطة تانية عليها بتفتحها ملء الشاشة.",
+  "changelogEn": "1.6.3: pick any day in Sports - press the date and a glass popup opens where you choose any day from a month back to a month ahead, with arrows for the day before and after. Live TV: one press plays the channel in the mini player, a second press on the same channel opens it fullscreen."
 }
