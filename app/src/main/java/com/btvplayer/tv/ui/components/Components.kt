@@ -28,7 +28,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -88,7 +91,9 @@ fun FloatingGlassNavBar(
     language: AppLanguage,
     strings: AppStrings,
     onSelectTab: (MainTab) -> Unit,
-    onToggleLanguage: () -> Unit,
+    onOpenData: () -> Unit,
+    onOpenVoice: () -> Unit,
+    onOpenWeather: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var clock by remember { mutableStateOf(formatClock()) }
@@ -158,14 +163,25 @@ fun FloatingGlassNavBar(
             }
         }
 
-        // Clock + Language pill
+        // Data / voice / weather + clock (language now lives in Settings)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            GlassPillButton(
-                label = if (language == AppLanguage.AR) "AR | en" else "EN | ar",
-                onClick = onToggleLanguage
+            GlassIconButton(
+                icon = Icons.Rounded.DataUsage,
+                contentDescription = if (language == AppLanguage.AR) "البيانات" else "Data",
+                onClick = onOpenData
+            )
+            GlassIconButton(
+                icon = Icons.Rounded.Mic,
+                contentDescription = if (language == AppLanguage.AR) "بحث صوتي" else "Voice search",
+                onClick = onOpenVoice
+            )
+            GlassIconButton(
+                icon = Icons.Rounded.WbSunny,
+                contentDescription = if (language == AppLanguage.AR) "الطقس" else "Weather",
+                onClick = onOpenWeather
             )
             GlassSurface(shape = CircleShape) {
                 Text(
