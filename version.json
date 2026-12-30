@@ -2,7 +2,7 @@
   "versionCode": 24,
   "versionName": "1.7.9",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "",
+  "sha256": "7bd100f7f5b7394fd877e46ac7e3f260aa169f0ec09835cefadf2b68b9846e4e",
   "changelogAr": "تحديث ١.٧.٩: التركيب بقى بيمشي بأكتر من طريق، ولو الرسيفر رفض بيقولك السبب على الشاشة. بنجرّب تركيب من خلال نظام الحزم نفسه، وبعده فتح ملف الـAPK، وبعده أمر التركيب القديم — فأي واحد فيهم شغال بيكمّل. ولو الإذن مقفول بيقولك تسمح من الإعدادات وترجع وهو يكمّل لوحده، ولو مفيش برنامج تركيب خالص بيقولك تستخدم «تحميل من المتصفح».",
   "changelogEn": "1.7.9: installing now tries more than one route, and when the box refuses it says why on screen. It first asks the system package installer directly, then the classic open-the-APK intent, then the legacy install action, so whichever one the box accepts carries on. If install permission is off it tells you to allow it in Settings and resumes by itself when you come back, and if the box has no installer at all it points you to Download in browser."
 }
