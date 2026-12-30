@@ -31,7 +31,10 @@ class SportsRepository {
         dayOffset: Int = 0
     ): List<MatchItem> = withContext(Dispatchers.IO) {
         val targetLeagues = if (leagueFilter == LeagueKey.ALL) {
-            listOf(LeagueKey.EGYPT, LeagueKey.LALIGA, LeagueKey.UCL, LeagueKey.AFCON)
+            listOf(
+                LeagueKey.EGYPT, LeagueKey.EPL, LeagueKey.LALIGA, LeagueKey.SERIE_A,
+                LeagueKey.BUNDESLIGA, LeagueKey.LIGUE1, LeagueKey.UCL, LeagueKey.AFCON
+            )
         } else {
             listOf(leagueFilter)
         }
@@ -44,7 +47,7 @@ class SportsRepository {
             // 0) LiveScore public feed: free, no key, and the only one of these that carries
             //    the Egyptian Premier League. Used for Egypt + UCL, with the key-based feeds as
             //    an extra source and ESPN as the fallback below.
-            if (league == LeagueKey.EGYPT || league == LeagueKey.UCL) {
+            if (league != LeagueKey.AFCON) {
                 runCatching { leagueMatches.addAll(fetchFromLiveScore(league, dayOffset)) }
             }
 
@@ -116,8 +119,16 @@ class SportsRepository {
                             val stage = stages.getJSONObject(i)
                             val country = stage.optString("Cnm")
                             val comp = stage.optString("Snm")
+                            // Feed spelling matters here: Spain is "LaLiga" with no space, and the
+                            // England check is an exact match so "Premier League 2" and the lower
+                            // divisions do not leak into the Premier League list.
                             val key = when {
                                 country == "Egypt" && comp.contains("Premier League", ignoreCase = true) -> LeagueKey.EGYPT
+                                country == "England" && comp.equals("Premier League", ignoreCase = true) -> LeagueKey.EPL
+                                country == "Spain" && comp.equals("LaLiga", ignoreCase = true) -> LeagueKey.LALIGA
+                                country == "Italy" && comp.equals("Serie A", ignoreCase = true) -> LeagueKey.SERIE_A
+                                country == "Germany" && comp.equals("Bundesliga", ignoreCase = true) -> LeagueKey.BUNDESLIGA
+                                country == "France" && comp.equals("Ligue 1", ignoreCase = true) -> LeagueKey.LIGUE1
                                 country == "Europe" && comp.contains("Champions League", ignoreCase = true) -> LeagueKey.UCL
                                 else -> null
                             } ?: continue
