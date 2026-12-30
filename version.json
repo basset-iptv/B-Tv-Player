@@ -3,6 +3,6 @@
   "versionName": "1.7.5",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٧.٥: التركيب بقى أضمن. لو رجعت من شاشة السماح بالتركيب، التحديث بيكمّل لوحده. ولو الملف اتمسح من الكاش، التطبيق بيقولك تنزّله تاني بدل ما الزرار يبان كأنه مش شغال. ولو الجهاز مش لاقي برنامج تركيب، بيظهرلك رسالة بدل ما يحصل ولا حاجة.",
-  "changelogEn": "1.7.5: installs are reliable now. Coming back from the allow-installs screen continues the install by itself. If the downloaded file is gone, the app tells you to download it again instead of the button looking dead. If the box has no installer to hand the file to, you get a message instead of nothing happening."
+  "changelogAr": "تحديث ١.٧.٥: سهم الشمال خلاص شغال — شكراً على الصورة. شلنا سطر التشخيص من الشاشة، وصلّحنا اسم القناة اللي كان مش بيتقري في القائمة المفتوحة (بقى واضح على أي خلفية وفي كل الثيمات). والتركيب بقى أضمن: بيكمّل لوحده بعد السماح بالتركيب، ولو الملف اتمسح بيقولك تنزّله تاني بدل ما الزرار يبان مش شغال.",
+  "changelogEn": "1.7.5: the left arrow is confirmed working. The diagnostic line is gone from the screen, and the channel name that was unreadable in the open list is fixed (clear on any background and in every theme). Installs are more reliable too: they continue by themselves after you allow installs, and if the downloaded file is gone the app tells you to download it again instead of the button looking dead."
 }
