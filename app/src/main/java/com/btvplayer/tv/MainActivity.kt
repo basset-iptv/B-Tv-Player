@@ -1086,24 +1086,18 @@ private fun BTvAppRoot() {
                 }
             }
 
+            // The player draws in the app's own window, not in a dialog: a dialog is a separate
+            // surface and video in one came out as sound with no picture. The section stays in its
+            // own window (that is what keeps the remote in), and the player consumes every direction
+            // key itself, so focus still cannot walk out to the screen behind.
             ytPlaying?.let { video ->
-                Dialog(
-                    onDismissRequest = {
+                YouTubePlayerScreen(
+                    video = video,
+                    onBack = {
                         ytPlaying = null
                         showYouTube = true
-                    },
-                    properties = fullScreenDialog()
-                ) {
-                    FullScreenDialogWindow {
-                    YouTubePlayerScreen(
-                        video = video,
-                        onBack = {
-                            ytPlaying = null
-                            showYouTube = true
-                        }
-                    )
                     }
-                }
+                )
             }
 
             if (showDataPopup) {
