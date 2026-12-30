@@ -507,7 +507,9 @@ fun VideoPlayerScreen(
                     isPlaying = isPlaying,
                     isFavorite = isFavorite,
                     aspectLabel = resizeModes[resizeModeIdx].second,
-                    hasNeighbours = item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0,
+                    // Live channels and series episodes both get previous/next: the queue is
+                    // whichever list the item was opened from.
+                    hasNeighbours = channelQueue.size > 1 && currentIdx >= 0,
                     clockText = clockText,
                     resolutionText = resolutionText,
                     positionMs = positionMs,
