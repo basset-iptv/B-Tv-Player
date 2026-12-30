@@ -116,7 +116,10 @@ data class AppStrings(
     val subtitlesOff: String,
     val options: String,
     val quality: String,
-    val qualityAuto: String
+    val qualityAuto: String,
+    val favoritesEmptyHint: String,
+    val youtubeSlot: String,
+    val comingSoon: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -243,7 +246,10 @@ private val ArabicStrings = AppStrings(
     subtitlesOff = "بدون ترجمة",
     options = "خيارات",
     quality = "الجودة",
-    qualityAuto = "تلقائي"
+    qualityAuto = "تلقائي",
+    favoritesEmptyHint = "دوس ستار على أي قناة وهتلاقيها هنا",
+    youtubeSlot = "يوتيوب",
+    comingSoon = "قريباً"
 )
 
 private val EnglishStrings = AppStrings(
@@ -370,7 +376,10 @@ private val EnglishStrings = AppStrings(
     subtitlesOff = "Subtitles off",
     options = "Options",
     quality = "Quality",
-    qualityAuto = "Auto"
+    qualityAuto = "Auto",
+    favoritesEmptyHint = "Star any channel and it lands here",
+    youtubeSlot = "YouTube",
+    comingSoon = "Soon"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
