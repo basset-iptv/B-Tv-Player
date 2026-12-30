@@ -32,37 +32,70 @@ data class YtChannel(val id: String, val name: String, val avatar: String = "", 
 object YouTubeClient {
 
     private val json = "application/json; charset=utf-8".toMediaType()
+
+    // The web client is the one that answers reliably; keeping its cookies and visitor id makes the
+    // box look like a browser session instead of a fresh client on every call, which is what
+    // YouTube's bot check reacts to.
+    private const val CLIENT_NAME = "1"
+    private const val CLIENT_VERSION = "2.20241126.01.00"
+    private const val UA =
+        "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+
+    @Volatile
+    private var visitorId: String = ""
+
+    private val cookies = java.util.concurrent.ConcurrentHashMap<String, MutableList<okhttp3.Cookie>>()
+
+    private val cookieJar = object : okhttp3.CookieJar {
+        override fun saveFromResponse(url: okhttp3.HttpUrl, cookieList: List<okhttp3.Cookie>) {
+            val list = cookies.getOrPut(url.host) { mutableListOf() }
+            cookieList.forEach { new ->
+                list.removeAll { it.name == new.name }
+                list.add(new)
+            }
+        }
+
+        override fun loadForRequest(url: okhttp3.HttpUrl): List<okhttp3.Cookie> =
+            cookies[url.host]?.filter { it.matches(url) } ?: emptyList()
+    }
+
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
+        .cookieJar(cookieJar)
         .build()
 
     private const val BASE = "https://www.youtube.com/youtubei/v1/"
-    private const val CLIENT_VERSION = "19.09.37"
-    private const val UA =
-        "com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip"
 
     private fun clientContext(): JSONObject = JSONObject()
         .put("client", JSONObject()
-            .put("clientName", "ANDROID")
+            .put("clientName", "WEB")
             .put("clientVersion", CLIENT_VERSION)
-            .put("androidSdkVersion", 30)
             .put("hl", "en")
-            .put("gl", "US"))
+            .put("gl", "US")
+            .apply { if (visitorId.isNotBlank()) put("visitorData", visitorId) })
 
     private fun post(endpoint: String, body: JSONObject): JSONObject {
-        val request = Request.Builder()
+        val builder = Request.Builder()
             .url(BASE + endpoint + "?prettyPrint=false")
             .header("User-Agent", UA)
             .header("Content-Type", "application/json")
+            .header("X-YouTube-Client-Name", CLIENT_NAME)
+            .header("X-YouTube-Client-Version", CLIENT_VERSION)
+            .header("Origin", "https://www.youtube.com")
+            .header("Referer", "https://www.youtube.com/")
             .post(body.toString().toRequestBody(json))
-            .build()
-        http.newCall(request).execute().use { response ->
+        if (visitorId.isNotBlank()) builder.header("X-Goog-Visitor-Id", visitorId)
+        http.newCall(builder.build()).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 throw IllegalStateException("YouTube answered ${response.code}")
             }
-            return JSONObject(text)
+            val parsed = JSONObject(text)
+            parsed.optJSONObject("responseContext")?.optString("visitorData")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { visitorId = it }
+            return parsed
         }
     }
 
@@ -121,7 +154,9 @@ object YouTubeClient {
         val status = root.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
         if (status.isNotEmpty() && status != "OK") {
             val reason = root.optJSONObject("playabilityStatus")?.optString("reason").orEmpty()
-            throw IllegalStateException(reason.ifBlank { "This video is not playable ($status)" })
+            throw IllegalStateException(
+                if (reason.isBlank()) "YouTube refused this video ($status)" else reason
+            )
         }
         val streaming = root.optJSONObject("streamingData")
             ?: throw IllegalStateException("No stream for this video")
