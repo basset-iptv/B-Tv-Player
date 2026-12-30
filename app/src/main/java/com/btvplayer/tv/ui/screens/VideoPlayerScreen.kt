@@ -223,9 +223,31 @@ fun VideoPlayerScreen(
                 }
             }
     ) {
-        // TEMPORARY diagnostic line (top-left). Removed once the left arrow is confirmed on the box.
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    player = playerManager.player
+                    useController = false
+                    keepScreenOn = true
+                    resizeMode = resizeModes[resizeModeIdx].first
+                    // The player must never take focus or swallow D-pad keys: the screen around it
+                    // owns the remote.
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                }
+            },
+            update = { view ->
+                view.resizeMode = resizeModes[resizeModeIdx].first
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // TEMPORARY diagnostic line (top-left). It is drawn AFTER the player view on purpose: an
+        // AndroidView paints over anything declared before it, which is why the channel list never
+        // showed even when the state toggled. Removed once the left arrow is confirmed on the box.
         Text(
-            text = keyLog,
+            text = "v${com.btvplayer.tv.BuildConfig.VERSION_NAME} PLAYER:${item.type} | $keyLog",
             color = Color(0xCCFFFFFF),
             fontSize = 11.sp,
             modifier = Modifier
@@ -272,25 +294,6 @@ fun VideoPlayerScreen(
             }
         }
 
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = playerManager.player
-                    useController = false
-                    keepScreenOn = true
-                    resizeMode = resizeModes[resizeModeIdx].first
-                    // The player must never take focus or swallow D-pad keys: the screen around it
-                    // owns the remote.
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                }
-            },
-            update = { view ->
-                view.resizeMode = resizeModes[resizeModeIdx].first
-            },
-            modifier = Modifier.fillMaxSize()
-        )
 
         if (isBuffering) {
             CircularProgressIndicator(
