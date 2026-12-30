@@ -50,6 +50,7 @@ import com.btvplayer.tv.data.MatchItem
 import com.btvplayer.tv.data.MatchStatus
 import com.btvplayer.tv.data.MediaItem
 import com.btvplayer.tv.data.MediaType
+import com.btvplayer.tv.data.PickedMatch
 import com.btvplayer.tv.data.PlaylistConfig
 import com.btvplayer.tv.data.PlaylistType
 import com.btvplayer.tv.data.RadioRepository
