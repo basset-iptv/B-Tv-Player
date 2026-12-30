@@ -1,6 +1,9 @@
 package com.btvplayer.tv.youtube
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -101,14 +104,41 @@ object YouTubeClient {
 
     // ---------------- feeds ----------------
 
+    /**
+     * The grid the section opens on.
+     *
+     * YouTube stopped serving a home or trending feed to a signed-out client: FEtrending now answers
+     * 400 "invalid argument" and FEwhat_to_watch answers 200 with an empty "start watching" page, so
+     * the old call threw on the first one and the section showed an error instead of videos. The grid
+     * is built from a few searches and merged, which is real content he can watch, and a single
+     * failing query no longer takes the whole screen down.
+     */
     suspend fun home(): List<YtVideo> = withContext(Dispatchers.IO) {
-        val body = JSONObject()
-            .put("context", clientContext())
-            .put("browseId", "FEtrending")
-        videos(post("browse", body)).ifEmpty {
-            videos(post("browse", JSONObject().put("context", clientContext()).put("browseId", "FEwhat_to_watch")))
+        val queries = listOf("trending today", "أهداف المباريات", "موسيقى جديدة", "movie trailers")
+        val attempts = coroutineScope {
+            queries.map { q -> async { runCatching { search(q) } } }.awaitAll()
         }
+        val lists = attempts.mapNotNull { it.getOrNull() }.filter { it.isNotEmpty() }
+        if (lists.isEmpty()) {
+            val reason = attempts.firstNotNullOfOrNull { it.exceptionOrNull()?.message }
+            throw IllegalStateException(reason ?: "YouTube did not answer")
+        }
+        // Round-robin so one query cannot fill the whole grid with a single subject.
+        val merged = LinkedHashMap<String, YtVideo>()
+        var index = 0
+        while (merged.size < HOME_LIMIT && lists.any { it.size > index }) {
+            lists.forEach { list ->
+                if (list.size > index) {
+                    val video = list[index]
+                    if (!merged.containsKey(video.id)) merged[video.id] = video
+                }
+            }
+            index++
+        }
+        merged.values.toList()
     }
+
+    private const val HOME_LIMIT = 24
 
     suspend fun search(query: String): List<YtVideo> = withContext(Dispatchers.IO) {
         val body = JSONObject()

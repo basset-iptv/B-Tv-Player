@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.btvplayer.tv.alerts.AlertBus
 import com.btvplayer.tv.alerts.ReminderScheduler
@@ -635,7 +637,10 @@ private fun BTvAppRoot() {
         handleConnectPlaylist(demo)
     }
 
-    BackHandler(enabled = playingItem == null && !showSetup && currentTab != MainTab.HOME) { currentTab = MainTab.HOME }
+    BackHandler(
+        enabled = playingItem == null && !showSetup && currentTab != MainTab.HOME &&
+            !showYouTube && ytPlaying == null
+    ) { currentTab = MainTab.HOME }
     LaunchedEffect(playingItem) {
         com.btvplayer.tv.player.PipBridge.hasPlayback = playingItem != null
     }
@@ -1054,27 +1059,43 @@ private fun BTvAppRoot() {
                 }
             }
 
+            // The YouTube section runs in its own window. That is what keeps the remote inside it:
+            // the keys cannot reach the screen behind, focus starts on a real control in here, and
+            // Back leaves one level (section -> home, player -> section) instead of closing the app.
             if (showYouTube && playingItem == null && ytPlaying == null) {
-                YouTubeScreen(
-                    strings = strings,
-                    onBack = { showYouTube = false },
-                    onPlay = { video ->
-                        // YouTube no longer hands out direct streams to third-party clients, so the
-                        // video plays in the official embedded player inside our own screen.
-                        ytPlaying = video
-                        showYouTube = false
-                    }
-                )
+                Dialog(
+                    onDismissRequest = { showYouTube = false },
+                    properties = fullScreenDialog()
+                ) {
+                    YouTubeScreen(
+                        strings = strings,
+                        onBack = { showYouTube = false },
+                        onPlay = { video ->
+                            // YouTube no longer hands out direct streams to third-party clients, so the
+                            // video plays in the official embedded player inside our own screen.
+                            ytPlaying = video
+                            showYouTube = false
+                        }
+                    )
+                }
             }
 
             ytPlaying?.let { video ->
-                YouTubePlayerScreen(
-                    video = video,
-                    onBack = {
+                Dialog(
+                    onDismissRequest = {
                         ytPlaying = null
                         showYouTube = true
-                    }
-                )
+                    },
+                    properties = fullScreenDialog()
+                ) {
+                    YouTubePlayerScreen(
+                        video = video,
+                        onBack = {
+                            ytPlaying = null
+                            showYouTube = true
+                        }
+                    )
+                }
             }
 
             if (showDataPopup) {
@@ -1186,3 +1207,9 @@ private fun BTvAppRoot() {
         }
     }
 }
+
+/** A dialog that is a whole screen, not a card: no default width, no system insets carving it up. */
+private fun fullScreenDialog() = DialogProperties(
+    usePlatformDefaultWidth = false,
+    decorFitsSystemWindows = false
+)

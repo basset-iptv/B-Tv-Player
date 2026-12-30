@@ -5,6 +5,7 @@ import android.graphics.Color as AndroidColor
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -55,6 +59,17 @@ fun YouTubePlayerScreen(
     var paused by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
+    // Focus has to sit inside this screen or the remote's keys go nowhere: the WebView itself is not
+    // focusable, so the Back control is the anchor, and Back leaves the player and nothing else.
+    val anchor = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        repeat(20) {
+            if (runCatching { anchor.requestFocus() }.isSuccess) return@LaunchedEffect
+            kotlinx.coroutines.delay(30)
+        }
+    }
+    BackHandler(enabled = true) { onBack() }
+
     fun run(js: String) {
         runCatching { webView?.evaluateJavascript(js, null) }
     }
@@ -77,10 +92,6 @@ fun YouTubePlayerScreen(
                     }
                     Key.DirectionLeft -> {
                         run("window.btvSeek && window.btvSeek(-10);")
-                        true
-                    }
-                    Key.Back -> {
-                        onBack()
                         true
                     }
                     else -> false
@@ -116,7 +127,7 @@ fun YouTubePlayerScreen(
                         "BtvBridge"
                     )
                     loadDataWithBaseURL(
-                        "https://www.youtube.com",
+                        EMBED_BASE,
                         embedHtml(video.id),
                         "text/html",
                         "utf-8",
@@ -135,7 +146,11 @@ fun YouTubePlayerScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassPillButton(label = "Back", onClick = onBack)
+            GlassPillButton(
+                label = "Back",
+                onClick = onBack,
+                modifier = Modifier.focusRequester(anchor)
+            )
             Column(modifier = Modifier.width(520.dp)) {
                 Text(
                     text = video.title,
@@ -177,6 +192,18 @@ fun YouTubePlayerScreen(
     }
 }
 
+/**
+ * The address the player page is loaded under, and the referer YouTube sees.
+ *
+ * It must NOT be youtube.com: a page claiming to be youtube.com that embeds a youtube.com iframe
+ * is rejected as an invalid embed context, which the player reports as "Error 152" on a black
+ * screen for every video. YouTube requires clients of the embedded player to identify themselves
+ * through the referer, so we use our own app id as the origin, which is what a normal embedding
+ * site would send.
+ */
+private const val EMBED_ORIGIN = "https://com.btvplayer.tv"
+private const val EMBED_BASE = "https://com.btvplayer.tv/"
+
 /** The embedded player, driven by our own keys through the IFrame API. */
 private fun embedHtml(videoId: String): String = """
 <!DOCTYPE html>
@@ -193,7 +220,10 @@ var player = null;
 function onYouTubeIframeAPIReady() {
   player = new YT.Player('player', {
     videoId: '$videoId',
-    playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3 },
+    playerVars: {
+      autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3,
+      origin: '$EMBED_ORIGIN', widget_referrer: '$EMBED_ORIGIN'
+    },
     events: {
       'onReady': function (e) { e.target.playVideo(); },
       'onStateChange': function (e) { try { BtvBridge.onState('' + e.data); } catch (err) {} },
@@ -221,6 +251,7 @@ private fun explain(code: String): String = when (code.trim()) {
     "5" -> "The player could not play this in HTML5 (5)."
     "100" -> "This video does not exist or is private (100)."
     "101", "150" -> "The owner does not allow this video to play outside YouTube (101/150)."
-    "153" -> "YouTube wants a referer header (153)."
+    "152" -> "YouTube rejected the embed address (152)."
+    "153" -> "YouTube could not tell which app is playing the video (153)."
     else -> "YouTube error $code"
 }
