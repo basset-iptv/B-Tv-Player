@@ -60,6 +60,16 @@ class LocalStore(private val context: Context) {
         prefs.edit().putStringSet("match_reminders", ids).apply()
     }
 
+    fun loadPickedMatches(): List<PickedMatch> {
+        val raw = prefs.getString("picked_matches_json", null) ?: return emptyList()
+        val type = object : TypeToken<List<PickedMatch>>() {}.type
+        return runCatching { gson.fromJson<List<PickedMatch>>(raw, type) }.getOrDefault(emptyList())
+    }
+
+    fun savePickedMatches(list: List<PickedMatch>) {
+        prefs.edit().putString("picked_matches_json", gson.toJson(list.take(20))).apply()
+    }
+
     fun loadCustomStations(): List<RadioStation> {
         val raw = prefs.getString("custom_radio_json", null) ?: return emptyList()
         val type = object : TypeToken<List<RadioStation>>() {}.type
