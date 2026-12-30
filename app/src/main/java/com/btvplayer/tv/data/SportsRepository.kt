@@ -180,8 +180,10 @@ class SportsRepository {
             league = league,
             homeTeam = homeName,
             awayTeam = awayName,
-            homeBadge = "",
-            awayBadge = "",
+            // The LiveScore feed carries each club's crest path; without it the card could only
+            // show a single letter, which is what he saw on the box.
+            homeBadge = liveScoreCrest(home.optString("Img")),
+            awayBadge = liveScoreCrest(away.optString("Img")),
             homeScore = ev.optString("Tr1").toIntOrNull(),
             awayScore = ev.optString("Tr2").toIntOrNull(),
             kickoffEpochMs = kickoff,
@@ -191,6 +193,14 @@ class SportsRepository {
             lastEvent = if (status == MatchStatus.LIVE) "LIVE" else "",
             isCup = isCup
         )
+    }
+
+    /** Turns the feed's crest path ("enet/101915.png") into a real logo URL. */
+    private fun liveScoreCrest(path: String): String {
+        val clean = path.trim()
+        if (clean.isBlank()) return ""
+        if (clean.startsWith("http")) return clean
+        return "https://lsm-static-prod.livescore.com/medium/" + clean.trimStart('/')
     }
 
     private fun parseLiveScoreDate(raw: String): Long {
