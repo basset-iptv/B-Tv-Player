@@ -1,8 +1,8 @@
 {
-  "versionCode": 36,
-  "versionName": "1.8.2",
+  "versionCode": 37,
+  "versionName": "1.8.3",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "f4f7a02ab741dd48c203449260c32af21627b6b3df560a54117f0aa20d0b110b",
-  "changelogAr": "تحديث ١.٨.٢: الفيديو بقى يشتغل في يوتيوب جوّه التطبيق، بعد ما كان بيطلع خطأ ١٥٢ على شاشة سودا مع كل فيديو. الريموت بقى بيتحرك جوّه قسم يوتيوب ومش بيطلع للشاشة اللي وراه، وزرار Back بيرجع خطوة واحدة بدل ما يقفل التطبيق. وشاشة يوتيوب بقت تفتح على فيديوهات بدل رسالة خطأ ٤٠٠.",
-  "changelogEn": "1.8.2: YouTube videos now play inside the app; before, every video ended on a black screen with error 152. The remote now moves inside the YouTube section instead of escaping to the screen behind it, and Back steps out one level instead of closing the app. The YouTube screen now opens on videos instead of a 400 error."
+  "sha256": "1e2bdf3623a81caf388625553f30b9b8345c35c0512345ac3907323a1b33e726",
+  "changelogAr": "تحديث ١.٨.٣: الفيديو بقى بيطلع صورة مع الصوت في يوتيوب. الصوت كان بيشتغل والصورة لأ، والسبب إن نافذة المشغل مابقتش متسارعة بالهاردوير؛ اتصلحت. وباقي حاجات يوتيوب زي ما هي: الريموت جوّه القسم، وBack بيرجع خطوة واحدة، والرئيسية بتفتح على فيديوهات.",
+  "changelogEn": "1.8.3: YouTube video now has a picture as well as sound. The sound played but the frames never drew, because the player window was not hardware accelerated; that is fixed. Everything else in the section stays: the remote works inside it, Back steps out one level, and the home grid opens on videos."
 }
