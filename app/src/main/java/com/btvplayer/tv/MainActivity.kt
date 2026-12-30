@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
 import com.btvplayer.tv.alerts.AlertBus
 import com.btvplayer.tv.alerts.ReminderScheduler
+import com.btvplayer.tv.alerts.SportsNotifier
 import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.AppSettings
@@ -162,6 +163,8 @@ private fun BTvAppRoot() {
     var matches by remember { mutableStateOf<List<MatchItem>>(emptyList()) }
     var sportsLoading by remember { mutableStateOf(false) }
     val previousScores = remember { mutableMapOf<String, Pair<Int, Int>>() }
+    val previousStatus = remember { mutableMapOf<String, MatchStatus>() }
+    val previousMinute = remember { mutableMapOf<String, String>() }
 
     // Radio state
     val activeRadioUrl by playerManager.activeRadioUrl.collectAsState()
@@ -302,13 +305,66 @@ private fun BTvAppRoot() {
     suspend fun refreshSports(league: LeagueKey, notifyGoals: Boolean) {
         sportsLoading = true
         val fetched = sportsRepo.fetchMatches(settings, league, sportsDayOffset)
+
+        // Match events: kick-off, goal, penalty shootout and full time. Each one is gated by its
+        // own setting, and only the polling pass (notifyGoals) raises them so a screen refresh
+        // never fires a notification.
+        if (notifyGoals) {
+            val isArabic = settings.language == AppLanguage.AR
+            fetched.forEach { m ->
+                val wasStatus = previousStatus[m.id]
+                val wasMinute = previousMinute[m.id]
+                val h = m.homeScore
+                val a = m.awayScore
+                val scoreLine = if (h != null && a != null) "$h - $a" else ""
+
+                if (wasStatus == MatchStatus.UPCOMING && m.status == MatchStatus.LIVE && settings.notifyKickoff) {
+                    SportsNotifier.post(
+                        context,
+                        "${m.id}_ko",
+                        if (isArabic) "بدأت المباراة" else "Kick-off",
+                        "${m.homeTeam} × ${m.awayTeam}",
+                        "LIVE",
+                        AlertKind.REMINDER,
+                        settings.reminderSoundEnabled
+                    )
+                }
+
+                if (m.status == MatchStatus.LIVE && m.minuteLabel == "PEN" && wasMinute != "PEN" && settings.notifyPenalty) {
+                    SportsNotifier.post(
+                        context,
+                        "${m.id}_pen",
+                        if (isArabic) "ركلات ترجيح" else "Penalty shootout",
+                        "${m.homeTeam} $scoreLine ${m.awayTeam}",
+                        "PEN",
+                        AlertKind.GOAL,
+                        settings.reminderSoundEnabled
+                    )
+                }
+
+                if (wasStatus == MatchStatus.LIVE && m.status == MatchStatus.FINISHED && settings.notifyFullTime) {
+                    SportsNotifier.post(
+                        context,
+                        "${m.id}_ft",
+                        if (isArabic) "انتهت المباراة" else "Full time",
+                        "${m.homeTeam} $scoreLine ${m.awayTeam}",
+                        "FT",
+                        AlertKind.REMINDER,
+                        settings.reminderSoundEnabled
+                    )
+                }
+
+                previousStatus[m.id] = m.status
+                previousMinute[m.id] = m.minuteLabel
+            }
+        }
         if (notifyGoals && settings.goalPopupEnabled) {
             fetched.forEach { m ->
                 val h = m.homeScore
                 val a = m.awayScore
                 if (m.status == MatchStatus.LIVE && h != null && a != null) {
                     val prev = previousScores[m.id]
-                    if (prev != null && (prev.first != h || prev.second != a)) {
+                    if (prev != null && (prev.first != h || prev.second != a) && settings.notifyGoal) {
                         AlertBus.emit(
                             DynamicAlert(
                                 kind = AlertKind.GOAL,
