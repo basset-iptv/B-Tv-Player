@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,10 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
 import com.btvplayer.tv.alerts.AlertBus
 import com.btvplayer.tv.alerts.ReminderScheduler
@@ -1067,6 +1071,7 @@ private fun BTvAppRoot() {
                     onDismissRequest = { showYouTube = false },
                     properties = fullScreenDialog()
                 ) {
+                    FullScreenDialogWindow {
                     YouTubeScreen(
                         strings = strings,
                         onBack = { showYouTube = false },
@@ -1077,6 +1082,7 @@ private fun BTvAppRoot() {
                             showYouTube = false
                         }
                     )
+                    }
                 }
             }
 
@@ -1088,6 +1094,7 @@ private fun BTvAppRoot() {
                     },
                     properties = fullScreenDialog()
                 ) {
+                    FullScreenDialogWindow {
                     YouTubePlayerScreen(
                         video = video,
                         onBack = {
@@ -1095,6 +1102,7 @@ private fun BTvAppRoot() {
                             showYouTube = true
                         }
                     )
+                    }
                 }
             }
 
@@ -1213,3 +1221,23 @@ private fun fullScreenDialog() = DialogProperties(
     usePlatformDefaultWidth = false,
     decorFitsSystemWindows = false
 )
+
+/**
+ * A dialog window is not hardware accelerated by default, and a WebView inside one then plays the
+ * audio with no picture at all. Turning the flag on is what lets the embedded player draw frames.
+ */
+@androidx.compose.ui.ExperimentalComposeUiApi
+@Composable
+private fun FullScreenDialogWindow(content: @Composable () -> Unit) {
+    val view = LocalView.current
+    SideEffect {
+        (view.parent as? DialogWindowProvider)?.window?.let { window ->
+            window.addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
+            window.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT
+            )
+        }
+    }
+    content()
+}
