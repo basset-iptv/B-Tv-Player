@@ -58,6 +58,7 @@ fun YouTubePlayerScreen(
     var errorText by remember { mutableStateOf<String?>(null) }
     var paused by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    var diag by remember { mutableStateOf("player: waiting") }
 
     // Focus has to sit inside this screen or the remote's keys go nowhere: the WebView itself is not
     // focusable, so the Back control is the anchor, and Back leaves the player and nothing else.
@@ -94,6 +95,9 @@ fun YouTubePlayerScreen(
                         run("window.btvSeek && window.btvSeek(-10);")
                         true
                     }
+                    // Up and down are swallowed too: the player owns every direction key, so focus
+                    // cannot step out of this screen into anything drawn behind it.
+                    Key.DirectionUp, Key.DirectionDown -> true
                     else -> false
                 }
             }
@@ -122,6 +126,11 @@ fun YouTubePlayerScreen(
                             @JavascriptInterface
                             fun onState(state: String) {
                                 paused = state == "2" || state == "0"
+                            }
+
+                            @JavascriptInterface
+                            fun onDiag(text: String) {
+                                diag = text
                             }
                         },
                         "BtvBridge"
@@ -169,6 +178,17 @@ fun YouTubePlayerScreen(
                 )
             }
         }
+
+        // Temporary: while the picture is being chased, the corner says what the player actually
+        // reports (its state, the box it got, and the decoded video size), so a photo is evidence.
+        Text(
+            text = diag,
+            color = Color(0xFF9FB0C7),
+            fontSize = 10.sp,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(12.dp)
+        )
 
         errorText?.let { msg ->
             GlassSurface(
@@ -231,6 +251,17 @@ function onYouTubeIframeAPIReady() {
     }
   });
 }
+setInterval(function () {
+  try {
+    var el = document.getElementById('player');
+    var v = document.querySelector('video');
+    var st = (player && player.getPlayerState) ? player.getPlayerState() : 'none';
+    var msg = 'state=' + st + ' box=' + el.clientWidth + 'x' + el.clientHeight +
+      ' video=' + (v ? (v.videoWidth + 'x' + v.videoHeight) : 'none') +
+      ' frame=' + (v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : '?');
+    BtvBridge.onDiag(msg);
+  } catch (err) {}
+}, 1000);
 window.btvToggle = function () {
   if (!player || !player.getPlayerState) return;
   var s = player.getPlayerState();
