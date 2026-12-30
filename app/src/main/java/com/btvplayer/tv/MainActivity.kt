@@ -960,6 +960,34 @@ private fun BTvAppRoot() {
                                             }
                                     }
                                 },
+                                onInstallUpdate = {
+                                    val ready = downloadedApk ?: updateRepo.cachedUpdateFile()
+                                    if (ready == null) {
+                                        updateStatusMsg = if (settings.language == AppLanguage.AR) {
+                                            "مفيش ملف تحديث جديد، نزّل التحديث تاني"
+                                        } else {
+                                            "There is no newer update file, download it again"
+                                        }
+                                        return@SettingsScreen
+                                    }
+                                    downloadedApk = ready
+                                    updateStatusMsg = when (updateRepo.installUpdate(ready)) {
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.STARTED ->
+                                            strings.installStarting
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NEEDS_PERMISSION -> {
+                                            com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = ready
+                                            strings.installNeedsPermission
+                                        }
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NO_INSTALLER ->
+                                            strings.installNoInstaller
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.FILE_MISSING ->
+                                            if (settings.language == AppLanguage.AR) {
+                                                "الملف ناقص، نزّل التحديث تاني"
+                                            } else {
+                                                "The file is incomplete, download it again"
+                                            }
+                                    }
+                                },
                                 onOpenSetup = { showSetup = true },
                                 onToggleLaunchOnBoot = {
                                     val next = !settings.launchOnBoot
