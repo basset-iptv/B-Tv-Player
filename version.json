@@ -1,8 +1,8 @@
 {
-  "versionCode": 32,
-  "versionName": "1.7.17",
+  "versionCode": 34,
+  "versionName": "1.8.0",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "0ce7b708fc51bc536c80ece1e234c7daedafb79185b7f6e6857e1c224ffc1dfc",
-  "changelogAr": "تحديث ١.٧.١٧: كروت الماتشات في الرئيسية اتعملت من جديد — المسابقة والوقت فوق، وكل فريق في سطر لوحده بشعاره ونتيجته، والأسامي بقت تاخد عرض الكارت كله فمابقيتش تتقطع. شعارات الأندية الحقيقية بقت بتيجي من فيد الماتشات نفسه. والمسلسلات: زرار الحلقة السابقة والتالية بيشتغلوا من البانر.",
-  "changelogEn": "1.7.17: the home match cards are rebuilt — competition and time on top, then each club on its own line with its crest and score, so names get the full card width and are no longer cut off. Real club crests now come from the match feed itself. And for series, previous and next episode work from the banner."
+  "sha256": "69d313eee3061a01c7f029bc0f2dcb4e2e1503b92c6dc7925b169e74c46c08b7",
+  "changelogAr": "تحديث ١.٨.٠: قسم يوتيوب جوه التطبيق — تايل يوتيوب في الرئيسية بيفتحه، وفيه بحث ونتايج بالصور والمدة والقناة والمشاهدات، والتشغيل جوّه المشغل بتاعنا. دي أول نسخة تجريبية: لو فيديو مارضيش يشتغل، السبب اللي يوتيوب بيرجعه هيظهر على الشاشة. البحث والتصفح شغالين. تسجيل الدخول والاشتراكات في المرحلة الجاية.",
+  "changelogEn": "1.8.0: an in-app YouTube section — the YouTube tile on Home opens it, with search and results showing thumbnails, duration, channel and views, and playback inside our own player. This is the first test build: if a video will not play, YouTube's own reason is shown on screen. Search and browsing work. Sign-in and subscriptions come next."
 }
