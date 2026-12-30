@@ -121,12 +121,12 @@ class TvPlayerManager(context: Context) {
         lastUrl = url
         lastStartMs = startPositionMs
         _error.value = null
-        if (live) {
-            // Zapping speed: a live channel does not need the deep VOD buffer, and waiting for it is
-            // what made switching feel slow. Small buffers start the picture almost immediately.
-            runCatching { p.setBufferDurationsMs(4_000, 8_000, 800, 1_500) }
-        }
         p.setMediaItem(ExoMediaItem.fromUri(url))
+        if (live) {
+            // Zapping speed: ask for playback before the prepare, so the picture starts the moment the
+            // first frames are ready instead of waiting for a full buffer cycle.
+            p.playWhenReady = true
+        }
         p.prepare()
         if (startPositionMs > 0L) {
             p.seekTo(startPositionMs)
