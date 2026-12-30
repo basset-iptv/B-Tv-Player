@@ -52,7 +52,6 @@ import com.btvplayer.tv.data.VideoQuality
 import com.btvplayer.tv.ui.theme.ThemeKey
 import com.btvplayer.tv.data.UpdateInfo
 import com.btvplayer.tv.ui.components.GlassPillButton
-import com.btvplayer.tv.ui.components.GlassTextField
 import com.btvplayer.tv.ui.i18n.AppStrings
 import com.btvplayer.tv.ui.theme.GlassFocusCard
 import com.btvplayer.tv.ui.theme.GlassSurface
@@ -526,18 +525,6 @@ fun SettingsScreen(
                                     ": " + CacheManager.formatBytes(cacheSizeBytes),
                                 color = LiquidPalette.TextSecondary,
                                 fontSize = 11.sp
-                            )
-                            GlassTextField(
-                                label = strings.footballDataKeyLabel,
-                                value = settings.footballDataApiKey,
-                                onValueChange = { onUpdateSettings(settings.copy(footballDataApiKey = it)) },
-                                placeholder = "Optional free token"
-                            )
-                            GlassTextField(
-                                label = strings.apiFootballKeyLabel,
-                                value = settings.apiFootballKey,
-                                onValueChange = { onUpdateSettings(settings.copy(apiFootballKey = it)) },
-                                placeholder = "Optional free key"
                             )
                         }
                     }
