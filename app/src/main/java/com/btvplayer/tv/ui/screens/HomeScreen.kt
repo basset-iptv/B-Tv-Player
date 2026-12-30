@@ -115,7 +115,12 @@ fun HomeScreen(
                     // His match ticker: one compact strip at the top of the hero, small pills, so it
                     // never takes the room the YouTube tile and the rest of the page need.
                     if (pickedMatches.isNotEmpty()) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Fixed height so the hero measures the same every time it scrolls back into
+                        // view; a strip that grows or shrinks is what left the banner half shown.
+                        LazyRow(
+                            modifier = Modifier.height(58.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             items(pickedMatches, key = { it.id }) { pick ->
                                 MatchTickerPill(
                                     strings = strings,
