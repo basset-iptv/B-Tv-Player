@@ -86,6 +86,7 @@ import com.btvplayer.tv.ui.screens.SettingsScreen
 import com.btvplayer.tv.ui.screens.SportsScreen
 import com.btvplayer.tv.ui.screens.VideoPlayerScreen
 import com.btvplayer.tv.ui.screens.VodScreen
+import com.btvplayer.tv.ui.screens.YouTubePlayerScreen
 import com.btvplayer.tv.ui.screens.YouTubeScreen
 import com.btvplayer.tv.youtube.YouTubeClient
 import com.btvplayer.tv.ui.theme.BTvTheme
@@ -225,6 +226,8 @@ private fun BTvAppRoot() {
     var liveCategoryRequestId by remember { mutableStateOf(0) }
     // The YouTube section is its own full screen inside the app, opened from the home tile.
     var showYouTube by remember { mutableStateOf(false) }
+    // The YouTube video currently open in the in-app player (null when none).
+    var ytPlaying by remember { mutableStateOf<com.btvplayer.tv.youtube.YtVideo?>(null) }
     var showSetup by remember { mutableStateOf(false) }
     var syncingPlaylist by remember { mutableStateOf(false) }
     var setupError by remember { mutableStateOf<String?>(null) }
@@ -1051,35 +1054,25 @@ private fun BTvAppRoot() {
                 }
             }
 
-            if (showYouTube && playingItem == null) {
+            if (showYouTube && playingItem == null && ytPlaying == null) {
                 YouTubeScreen(
                     strings = strings,
                     onBack = { showYouTube = false },
                     onPlay = { video ->
-                        scope.launch {
-                            val url = runCatching { YouTubeClient.streams(video.id).first() }.getOrNull()
-                            if (url == null) {
-                                AlertBus.emit(
-                                    DynamicAlert(
-                                        kind = AlertKind.INFO,
-                                        title = strings.youtubeFailed,
-                                        subtitle = video.title,
-                                        badge = "YT"
-                                    )
-                                )
-                            } else {
-                                playingQueue = emptyList()
-                                playingItem = MediaItem(
-                                    id = "yt_${video.id}",
-                                    title = video.title,
-                                    category = video.channel,
-                                    streamUrl = url,
-                                    logoUrl = video.thumbnail,
-                                    type = MediaType.MOVIE
-                                )
-                                showYouTube = false
-                            }
-                        }
+                        // YouTube no longer hands out direct streams to third-party clients, so the
+                        // video plays in the official embedded player inside our own screen.
+                        ytPlaying = video
+                        showYouTube = false
+                    }
+                )
+            }
+
+            ytPlaying?.let { video ->
+                YouTubePlayerScreen(
+                    video = video,
+                    onBack = {
+                        ytPlaying = null
+                        showYouTube = true
                     }
                 )
             }
