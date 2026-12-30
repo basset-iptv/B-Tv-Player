@@ -960,41 +960,28 @@ private fun BTvAppRoot() {
                                             }
                                     }
                                 },
-                                onOpenUpdateInBrowser = {
-                                    val url = updateInfo?.apkUrl?.takeIf { it.isNotBlank() }
-                                        ?: "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk"
-                                    runCatching {
-                                        context.startActivity(
-                                            android.content.Intent(
-                                                android.content.Intent.ACTION_VIEW,
-                                                android.net.Uri.parse(url)
-                                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        )
-                                    }
-                                },
                                 onInstallUpdate = {
                                     val ready = downloadedApk ?: updateRepo.cachedUpdateFile()
                                     if (ready == null) {
-                                        // Nothing on disk: say so instead of doing nothing at all.
                                         updateStatusMsg = if (settings.language == AppLanguage.AR) {
-                                            "الملف مش موجود، نزّل التحديث تاني"
+                                            "مفيش ملف تحديث جديد، نزّل التحديث تاني"
                                         } else {
-                                            "The file is gone, download the update again"
+                                            "There is no newer update file, download it again"
                                         }
                                         return@SettingsScreen
                                     }
                                     downloadedApk = ready
-                                    when (updateRepo.installUpdate(ready)) {
+                                    updateStatusMsg = when (updateRepo.installUpdate(ready)) {
                                         com.btvplayer.tv.data.UpdateRepository.InstallAttempt.STARTED ->
-                                            updateStatusMsg = strings.installStarting
+                                            strings.installStarting
                                         com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NEEDS_PERMISSION -> {
                                             com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = ready
-                                            updateStatusMsg = strings.installNeedsPermission
+                                            strings.installNeedsPermission
                                         }
                                         com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NO_INSTALLER ->
-                                            updateStatusMsg = strings.installNoInstaller
+                                            strings.installNoInstaller
                                         com.btvplayer.tv.data.UpdateRepository.InstallAttempt.FILE_MISSING ->
-                                            updateStatusMsg = if (settings.language == AppLanguage.AR) {
+                                            if (settings.language == AppLanguage.AR) {
                                                 "الملف ناقص، نزّل التحديث تاني"
                                             } else {
                                                 "The file is incomplete, download it again"

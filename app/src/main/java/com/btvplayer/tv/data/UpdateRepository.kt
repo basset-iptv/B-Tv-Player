@@ -118,7 +118,24 @@ class UpdateRepository(private val context: Context) {
     /** The update already downloaded on this device, if it is still there and looks complete. */
     fun cachedUpdateFile(): File? {
         val f = File(File(context.cacheDir, "updates"), "BTvPlayer-update.apk")
-        return if (f.exists() && f.length() > 1_000_000L) f else null
+        if (!f.exists() || f.length() < 1_000_000L) return null
+        // After an update has actually been installed the old file is dead weight: it is not newer
+        // than the app any more, so the install button must not keep offering it. Read both versions
+        // and delete the file when it is the same or older.
+        val cachedCode = runCatching {
+            context.packageManager.getPackageArchiveInfo(f.absolutePath, 0)?.let { info ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+            }
+        }.getOrNull() ?: 0L
+        val installedCode = runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+        }.getOrDefault(0L)
+        if (cachedCode in 1..installedCode) {
+            f.delete()
+            return null
+        }
+        return f
     }
 
     /** What happened when the app asked the system to install the downloaded update. */

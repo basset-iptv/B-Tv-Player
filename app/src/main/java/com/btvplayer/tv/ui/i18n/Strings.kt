@@ -234,7 +234,7 @@ private val ArabicStrings = AppStrings(
     downloadInBrowser = "تحميل من المتصفح",
     installStarting = "بيبدأ التركيب...",
     installNeedsPermission = "التطبيق محتاج إذن التركيب: اسمح له من الإعدادات وارجع، هيبدأ لوحده",
-    installNoInstaller = "مفيش برنامج تركيب على الجهاز — استخدم «تحميل من المتصفح»",
+    installNoInstaller = "مفيش برنامج تركيب على الجهاز — نزّل الـAPK من لينك الإصدار",
     tickerHint = "اختار ماتش من الرياضة بالجرس، وهتلاقيه هنا"
 )
 
@@ -357,7 +357,7 @@ private val EnglishStrings = AppStrings(
     downloadInBrowser = "Download in browser",
     installStarting = "Starting the install...",
     installNeedsPermission = "This app needs install permission: allow it in Settings and come back",
-    installNoInstaller = "This box has no installer — use Download in browser",
+    installNoInstaller = "This box has no installer — install the APK from the release link",
     tickerHint = "Tap the bell on a match in Sports and it shows up here"
 )
 
