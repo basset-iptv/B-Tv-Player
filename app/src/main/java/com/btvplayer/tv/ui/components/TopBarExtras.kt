@@ -406,3 +406,35 @@ fun VoiceSearchHint(onClose: () -> Unit, language: AppLanguage) {
         )
     }
 }
+
+/** Shown when the user switches "open on device start" on: says what to allow and opens the screen. */
+@Composable
+fun BootStartHelpPopup(
+    language: AppLanguage,
+    onOpenSettings: () -> Unit,
+    onClose: () -> Unit
+) {
+    GlassSheet(title = ar(language, "فتح التطبيق مع الجهاز", "Open on device start"), onClose = onClose) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(
+                ar(
+                    language,
+                    "التطبيق مسموح له يشتغل مع تشغيل الجهاز، لكن أجهزة شاومي وأجهزة أندرويد TV كتير بتمنع التشغيل التلقائي من إعداداتها. " +
+                        "دوس الزرار اللي تحت وسمح لـ B Tv Player بالتشغيل التلقائي، وبعد كده التطبيق هيفتح لوحده مع الجهاز.",
+                    "The app is allowed to start with the device, but many Xiaomi and Android TV boxes block automatic start in their own settings. " +
+                        "Press the button below and allow B Tv Player to start automatically; after that it opens by itself when the box starts."
+                ),
+                color = LiquidPalette.TextSecondary,
+                fontSize = 14.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassPillButton(
+                    label = ar(language, "افتح إعدادات التشغيل التلقائي", "Open autostart settings"),
+                    primary = true,
+                    onClick = onOpenSettings
+                )
+                GlassPillButton(label = ar(language, "تمام", "Got it"), onClick = onClose)
+            }
+        }
+    }
+}

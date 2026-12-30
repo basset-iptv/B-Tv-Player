@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.btvplayer.tv.data.CachedCatalog
+import com.btvplayer.tv.data.HomeSection
 import com.btvplayer.tv.data.MatchItem
 import com.btvplayer.tv.data.MatchStatus
 import com.btvplayer.tv.data.WatchProgress
@@ -62,7 +63,9 @@ fun HomeScreen(
     onNavigate: (MainTab) -> Unit,
     onOpenSetup: () -> Unit,
     onLoadDemo: () -> Unit,
-    onResumeItem: (WatchProgress) -> Unit
+    onResumeItem: (WatchProgress) -> Unit,
+    homeSectionOrder: List<HomeSection> = HomeSection.defaultOrder,
+    hiddenHomeSections: List<HomeSection> = emptyList()
 ) {
     val featuredMatch = liveMatches.firstOrNull { it.status == MatchStatus.LIVE }
         ?: liveMatches.firstOrNull()
@@ -72,6 +75,15 @@ fun HomeScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val sections = run {
+            val base = if (homeSectionOrder.isEmpty()) HomeSection.defaultOrder else homeSectionOrder
+            val complete = base + HomeSection.defaultOrder.filterNot { base.contains(it) }
+            complete.filterNot { hiddenHomeSections.contains(it) }
+        }
+
+        sections.forEach { section ->
+            when (section) {
+                HomeSection.HERO -> {
         // Hero Liquid Glass Card
         item {
             GlassSurface(
@@ -239,6 +251,8 @@ fun HomeScreen(
             }
         }
 
+                }
+                HomeSection.QUICK -> {
         // Quick Access Tiles
         item {
             Text(
@@ -290,6 +304,8 @@ fun HomeScreen(
             }
         }
 
+                }
+                HomeSection.CONTINUE -> {
         // Continue Watching row
         if (watchHistory.isNotEmpty()) {
             item {
@@ -359,7 +375,10 @@ fun HomeScreen(
                     }
                 }
             }
+        }                }
+            }
         }
+
     }
 }
 

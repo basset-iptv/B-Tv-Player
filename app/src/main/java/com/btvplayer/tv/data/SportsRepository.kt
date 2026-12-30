@@ -27,7 +27,8 @@ class SportsRepository {
 
     suspend fun fetchMatches(
         settings: AppSettings,
-        leagueFilter: LeagueKey
+        leagueFilter: LeagueKey,
+        dayOffset: Int = 0
     ): List<MatchItem> = withContext(Dispatchers.IO) {
         val targetLeagues = if (leagueFilter == LeagueKey.ALL) {
             listOf(LeagueKey.EGYPT, LeagueKey.LALIGA, LeagueKey.UCL, LeagueKey.AFCON)
@@ -44,21 +45,21 @@ class SportsRepository {
             //    the Egyptian Premier League. Used for Egypt + UCL, with the key-based feeds as
             //    an extra source and ESPN as the fallback below.
             if (league == LeagueKey.EGYPT || league == LeagueKey.UCL) {
-                runCatching { leagueMatches.addAll(fetchFromLiveScore(league)) }
+                runCatching { leagueMatches.addAll(fetchFromLiveScore(league, dayOffset)) }
             }
 
             // 1) Optional user-provided API-Football v3 key (best coverage for Egypt PL + AFCON)
-            if (leagueMatches.isEmpty() && settings.apiFootballKey.isNotBlank() && league.apiFootballId > 0) {
+            if (dayOffset == 0 && leagueMatches.isEmpty() && settings.apiFootballKey.isNotBlank() && league.apiFootballId > 0) {
                 runCatching { leagueMatches.addAll(fetchFromApiFootball(league, settings.apiFootballKey.trim())) }
             }
 
             // 2) Optional user-provided football-data.org v4 key (official free tier for La Liga & UCL)
-            if (leagueMatches.isEmpty() && settings.footballDataApiKey.isNotBlank() && league.footballDataCode.isNotBlank()) {
+            if (dayOffset == 0 && leagueMatches.isEmpty() && settings.footballDataApiKey.isNotBlank() && league.footballDataCode.isNotBlank()) {
                 runCatching { leagueMatches.addAll(fetchFromFootballData(league, settings.footballDataApiKey.trim())) }
             }
 
             // 3) Free keyless public ESPN soccer scoreboard JSON (works out of the box!)
-            if (leagueMatches.isEmpty() && league.espnSlug.isNotBlank()) {
+            if (dayOffset == 0 && leagueMatches.isEmpty() && league.espnSlug.isNotBlank()) {
                 runCatching { leagueMatches.addAll(fetchFromEspn(league)) }
             }
 
@@ -66,6 +67,8 @@ class SportsRepository {
         }
 
         if (results.isEmpty()) {
+            // Other days are shown as they are; the demo fixtures only stand in for today.
+            if (dayOffset != 0) return@withContext emptyList()
             return@withContext sampleFixturesFor(leagueFilter)
         }
 
@@ -82,23 +85,23 @@ class SportsRepository {
 
     // ---------------- LiveScore public feed ----------------
 
-    private var liveScoreCache: Pair<Long, List<MatchItem>>? = null
+    private val liveScoreCache = mutableMapOf<Int, Pair<Long, List<MatchItem>>>()
 
-    private fun liveScoreDates(): List<String> {
+    /** The date the LiveScore feed takes for a day offset: 0 is today, -1 yesterday, 1 tomorrow. */
+    private fun liveScoreDate(dayOffset: Int): String {
         val fmt = SimpleDateFormat("yyyyMMdd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-        val now = System.currentTimeMillis()
-        return listOf(now - 86_400_000L, now, now + 86_400_000L).map { fmt.format(Date(it)) }
+        return fmt.format(Date(System.currentTimeMillis() + dayOffset * 86_400_000L))
     }
 
     /** Pulls Egypt Premier League / UEFA Champions League fixtures from LiveScore's public JSON. */
-    private fun fetchFromLiveScore(league: LeagueKey): List<MatchItem> {
-        val cached = liveScoreCache
+    private fun fetchFromLiveScore(league: LeagueKey, dayOffset: Int = 0): List<MatchItem> {
+        val cached = liveScoreCache[dayOffset]
         val now = System.currentTimeMillis()
         val all: List<MatchItem> = if (cached != null && now - cached.first < 60_000L) {
             cached.second
         } else {
             val collected = mutableListOf<MatchItem>()
-            for (date in liveScoreDates()) {
+            for (date in listOf(liveScoreDate(dayOffset))) {
                 val url = "https://prod-public-api.livescore.com/v1/api/app/date/soccer/$date/0?locale=en"
                 val req = Request.Builder()
                     .url(url)
@@ -126,7 +129,7 @@ class SportsRepository {
                     }
                 }
             }
-            liveScoreCache = now to collected
+            liveScoreCache[dayOffset] = now to collected
             collected
         }
         return all.filter { it.league == league }
