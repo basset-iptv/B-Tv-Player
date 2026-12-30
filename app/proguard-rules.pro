@@ -1,3 +1,7 @@
+# Readable crash traces from the obfuscated release build
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
 # --- App model layer (parsed with Gson by reflection) ---
 -keepattributes Signature
 -keepattributes *Annotation*
