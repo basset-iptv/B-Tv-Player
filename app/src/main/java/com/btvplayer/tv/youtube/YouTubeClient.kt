@@ -41,8 +41,10 @@ object YouTubeClient {
     // YouTube's bot check reacts to.
     private const val CLIENT_NAME = "1"
     private const val CLIENT_VERSION = "2.20241126.01.00"
+    // YouTube checks that the user agent on the wire matches the one inside the client context, so
+    // both are the same desktop Chrome string. This is the shape that plays in a working TV app.
     private const val UA =
-        "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
     @Volatile
     private var visitorId: String = ""
@@ -76,6 +78,7 @@ object YouTubeClient {
             .put("clientVersion", CLIENT_VERSION)
             .put("hl", "en")
             .put("gl", "US")
+            .put("userAgent", UA)
             .apply { if (visitorId.isNotBlank()) put("visitorData", visitorId) })
 
     private fun post(endpoint: String, body: JSONObject): JSONObject {
@@ -174,6 +177,30 @@ object YouTubeClient {
      * most videos; a muxed stream (one URL with both) is preferred because our player plays one URL.
      * The list is returned so the caller can fall back if the first one fails.
      */
+    /**
+     * What YouTube's player endpoint answers for this video, in one short line. Used by the
+     * diagnostic build to find out whether our own player can work on the box at all, before any
+     * playback code is built on top of it.
+     */
+    suspend fun probe(videoId: String): String = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject()
+                .put("context", clientContext())
+                .put("videoId", videoId)
+                .put("contentCheckOk", true)
+                .put("racyCheckOk", true)
+            val root = post("player", body)
+            val status = root.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
+            val reason = root.optJSONObject("playabilityStatus")?.optString("reason").orEmpty()
+            val data = root.optJSONObject("streamingData")
+            val n = (data?.optJSONArray("formats")?.length() ?: 0) +
+                (data?.optJSONArray("adaptiveFormats")?.length() ?: 0)
+            if (status.equals("OK", true) && n > 0) "native=OK($n)" else "native=$status${
+                if (reason.isNotBlank()) ":" + reason.take(40) else ""
+            }"
+        }.getOrElse { "native=err:" + (it.message ?: "?").take(40) }
+    }
+
     suspend fun streams(videoId: String): List<String> = withContext(Dispatchers.IO) {
         val body = JSONObject()
             .put("context", clientContext())

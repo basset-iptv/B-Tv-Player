@@ -71,6 +71,14 @@ fun YouTubePlayerScreen(
     }
     BackHandler(enabled = true) { onBack() }
 
+    // One line of evidence for the own-player route: ask YouTube for the stream itself and say what
+    // it answered. No playback is built on it yet.
+    var nativeProbe by remember(video.id) { mutableStateOf("native=?") }
+    LaunchedEffect(video.id) {
+        nativeProbe = runCatching { com.btvplayer.tv.youtube.YouTubeClient.probe(video.id) }
+            .getOrElse { "native=err" }
+    }
+
     fun run(js: String) {
         runCatching { webView?.evaluateJavascript(js, null) }
     }
@@ -182,7 +190,7 @@ fun YouTubePlayerScreen(
         // Temporary: while the picture is being chased, the corner says what the player actually
         // reports (its state, the box it got, and the decoded video size), so a photo is evidence.
         Text(
-            text = diag,
+            text = diag + "  " + nativeProbe,
             color = Color(0xFF9FB0C7),
             fontSize = 10.sp,
             modifier = Modifier
