@@ -134,15 +134,6 @@ fun VideoPlayerScreen(
     var textChoices by remember { mutableStateOf<List<TvPlayerManager.TrackChoice>>(emptyList()) }
     // Quality caps: only caps on what the stream carries, never a promised rendition.
     var qualityIdx by remember { mutableStateOf(0) }
-    LaunchedEffect(item.streamUrl, showOptions) {
-        while (true) {
-            if (showOptions) {
-                audioChoices = runCatching { playerManager.trackChoices(false) }.getOrDefault(emptyList())
-                textChoices = runCatching { playerManager.trackChoices(true) }.getOrDefault(emptyList())
-            }
-            delay(1_500L)
-        }
-    }
     LaunchedEffect(item.streamUrl) {
         while (true) {
             val format = runCatching { playerManager.player.videoFormat }.getOrNull()
@@ -200,6 +191,15 @@ fun VideoPlayerScreen(
     var showChannelList by remember { mutableStateOf(false) }
     // Holding OK opens the small options panel, as his reference banner says.
     var showOptions by remember { mutableStateOf(false) }
+    LaunchedEffect(item.streamUrl, showOptions) {
+        while (true) {
+            if (showOptions) {
+                audioChoices = runCatching { playerManager.trackChoices(false) }.getOrDefault(emptyList())
+                textChoices = runCatching { playerManager.trackChoices(true) }.getOrDefault(emptyList())
+            }
+            delay(1_500L)
+        }
+    }
     val channelListFocus = remember { FocusRequester() }
 
     // The list has to own the D-pad while it is open, otherwise up/down would keep zapping the
