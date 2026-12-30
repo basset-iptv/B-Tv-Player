@@ -131,7 +131,11 @@ fun VideoPlayerScreen(
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(item.streamUrl) {
-        playerManager.playVideo(item.streamUrl, startPositionMs = if (item.type == MediaType.LIVE) 0L else resumeMs)
+        playerManager.playVideo(
+            item.streamUrl,
+            startPositionMs = if (item.type == MediaType.LIVE) 0L else resumeMs,
+            live = item.type == MediaType.LIVE
+        )
         showOsd = true
     }
 
