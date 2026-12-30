@@ -105,7 +105,9 @@ data class AppStrings(
     val favoriteChannelsEmpty: String,
     val pickedMatches: String,
     val tonight: String,
-    val autoNightMode: String
+    val autoNightMode: String,
+    val nextProgramme: String,
+    val optionsTitle: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -221,7 +223,9 @@ private val ArabicStrings = AppStrings(
     favoriteChannelsEmpty = "اضغط ★ على أي قناة",
     pickedMatches = "ماتشاتك",
     tonight = "سهرة اليوم",
-    autoNightMode = "وضع ليلي تلقائي"
+    autoNightMode = "وضع ليلي تلقائي",
+    nextProgramme = "التالي",
+    optionsTitle = "الخيارات"
 )
 
 private val EnglishStrings = AppStrings(
@@ -337,7 +341,9 @@ private val EnglishStrings = AppStrings(
     favoriteChannelsEmpty = "Press ★ on any channel",
     pickedMatches = "Your matches",
     tonight = "Tonight",
-    autoNightMode = "Automatic night mode"
+    autoNightMode = "Automatic night mode",
+    nextProgramme = "Next",
+    optionsTitle = "Options"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
