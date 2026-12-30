@@ -493,8 +493,11 @@ fun VideoPlayerScreen(
 
         if (!streamError.isNullOrBlank()) {
             GlassSurface(
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.align(Alignment.Center)
+                shape = RoundedCornerShape(18.dp),
+                strong = true,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 78.dp)
             ) {
                 Text(
                     text = "${strings.reconnecting}\n$streamError",
@@ -531,6 +534,13 @@ fun VideoPlayerScreen(
                     GlassPillButton(label = strings.back, icon = Icons.Rounded.ArrowBack, onClick = onBack)
                     Text(item.category, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
                 }
+
+                // Everything that belongs to the bottom stays together at the bottom: the banner
+                // used to land in the middle of the screen when a third child was in this column.
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
 
                 PlayerInfoBanner(
                     strings = strings,
@@ -578,6 +588,7 @@ fun VideoPlayerScreen(
                         fontSize = 11.sp,
                         modifier = Modifier.padding(top = 6.dp)
                     )
+                }
                 }
             }
         }
