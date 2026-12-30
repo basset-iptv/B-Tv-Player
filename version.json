@@ -1,8 +1,8 @@
 {
-  "versionCode": 38,
-  "versionName": "1.8.4",
+  "versionCode": 40,
+  "versionName": "1.8.6",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "693d5827344bc9d08528303af8be7b1759ddbe425468aafe620da84af5b00220",
-  "changelogAr": "تحديث ١.٨.٤: المشغل رجع جوه نافذة التطبيق نفسها بدل نافذة منفصلة، والريموت لسه محبوس جوه المشغل وBack بيرجع لقسم يوتيوب. ولو الصورة لسه سودا فيه سطر تشخيص صغير تحت على الشمال في شاشة المشغل بيقول حالة المشغل ومقاسات الصورة.",
-  "changelogEn": "1.8.4: the player is back inside the app window instead of a separate one; the remote is still held inside the player and Back returns to the YouTube section. If the picture is still black, a small diagnostic line at the bottom left reports the player state and sizes."
+  "sha256": "e653961da526c0832dfcdbf3694c1ddf05c9c1fb36f3829afb65d03de1250687",
+  "changelogAr": "تحديث ١.٨.٦: المشغل بقى بياخد ارتفاع الشاشة كامل، وكان صندوق الفيديو طالع بارتفاع صفر فمكانش بيطلع صورة. والسطر التشخيصي بقى بيقول مقاس المشغل ومقاس النافذة.",
+  "changelogEn": "1.8.6: the player now takes the full screen height; the video box was coming out zero pixels tall, which is why no picture appeared. The diagnostic line now reports the view size and the page viewport too."
 }
