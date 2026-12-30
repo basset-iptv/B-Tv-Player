@@ -79,18 +79,30 @@ fun LiveTvScreen(
         return
     }
 
-    val categories = remember(channels, strings.all, strings.favorites) {
-        listOf(strings.all, strings.favorites) + (allCategories + channels.flatMap { it.category.split(" / ") }).map { it.trim() }.filter { it.isNotBlank() }.distinct()
+    // Split each channel's category once per catalog instead of on every keystroke / recomposition.
+    val categoryParts = remember(channels) {
+        val map = HashMap<String, List<String>>(channels.size * 2)
+        for (ch in channels) {
+            map[ch.id] = ch.category.split(" / ").map { it.trim() }.filter { it.isNotBlank() }
+        }
+        map
+    }
+    val categories = remember(channels, allCategories, strings.all, strings.favorites) {
+        val fromCatalog = (allCategories + categoryParts.values.flatten())
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+        listOf(strings.all, strings.favorites) + fromCatalog
     }
     var selectedCategory by remember { mutableStateOf(strings.all) }
     var search by remember { mutableStateOf("") }
 
-    val filtered = remember(channels, selectedCategory, search, favorites) {
+    val filtered = remember(channels, selectedCategory, search, favorites, categoryParts) {
         channels.filter { ch ->
             val catOk = when (selectedCategory) {
                 strings.all -> true
                 strings.favorites -> favorites.contains(ch.id)
-                else -> ch.category.split(" / ").map { it.trim() }.contains(selectedCategory)
+                else -> categoryParts[ch.id]?.contains(selectedCategory) == true
             }
             val searchOk = search.isBlank() || ch.title.contains(search, ignoreCase = true)
             catOk && searchOk
