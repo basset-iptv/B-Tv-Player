@@ -2,7 +2,7 @@
   "versionCode": 17,
   "versionName": "1.7.2",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "",
-  "changelogAr": "تحديث ١.٧.٢: سهم الشمال جوه ملء الشاشة بقى بيتبعت من التطبيق نفسه قبل ما المشغل ياخده، فقائمة القنوات بتفتح. وماتشات كأس مصر (الأهلي والزمالك وبيراميدز) بتظهر لما تختار يوم ٣١ ديسمبر و١ يناير.",
-  "changelogEn": "1.7.2: the fullscreen left arrow is now handled at the app window level before the player can take it, so the channel list opens. Egypt Cup matches (Al Ahly, Zamalek, Pyramids) show when you pick Dec 31 and Jan 1."
+  "sha256": "c1806250817c43ec70c1cee7b68f53c24c21cc0b28bc5ca36d8017f6d88a3f8d",
+  "changelogAr": "تحديث ١.٧.٢: سهم الشمال جوه ملء الشاشة بقى بيوصل للتطبيق قبل ما المشغل ياخده، فقائمة القنوات بتفتح. وماتشات كأس مصر (الأهلي والزمالك وبيراميدز) بتظهر لما تختار ٣١ ديسمبر و١ يناير، وبقت متسمّاة «كأس مصر».",
+  "changelogEn": "1.7.2: the fullscreen left arrow is now handled at the app window before the player can take it, so the channel list opens. Egypt Cup matches (Al Ahly, Zamalek, Pyramids) show when you pick Dec 31 and Jan 1, and are labelled Egypt Cup."
 }
