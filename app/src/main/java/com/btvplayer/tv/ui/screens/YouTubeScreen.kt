@@ -1,5 +1,6 @@
 package com.btvplayer.tv.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +65,18 @@ fun YouTubeScreen(
     var searched by remember { mutableStateOf(false) }
     var retryTick by remember { mutableStateOf(0) }
 
+    // The section owns the remote while it is open: focus starts on a real control in here, and
+    // Back leaves one level (the app never closes from inside the section). requestFocus is retried
+    // for the frames where the section is composed but not placed yet.
+    val firstControl = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        repeat(20) {
+            if (runCatching { firstControl.requestFocus() }.isSuccess) return@LaunchedEffect
+            kotlinx.coroutines.delay(30)
+        }
+    }
+    BackHandler(enabled = true) { onBack() }
+
     suspend fun loadHome() {
         loading = true
         error = null
@@ -85,7 +100,11 @@ fun YouTubeScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            GlassPillButton(label = strings.back, onClick = onBack)
+            GlassPillButton(
+                label = strings.back,
+                onClick = onBack,
+                modifier = Modifier.focusRequester(firstControl)
+            )
             Text(
                 text = strings.youtubeTitle,
                 color = Color.White,
