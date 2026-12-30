@@ -929,16 +929,42 @@ private fun BTvAppRoot() {
                                     val url = updateInfo?.apkUrl ?: return@SettingsScreen
                                     scope.launch {
                                         updateProgress = 0
-                                        updateRepo.downloadApk(url, updateInfo?.sha256.orEmpty()) { pct -> updateProgress = pct }
+                                        // One retry: a dropped connection on a TV box should not mean
+                                        // he has to start the whole thing again.
+                                        var result = updateRepo.downloadApk(url, updateInfo?.sha256.orEmpty()) { pct -> updateProgress = pct }
+                                        if (result.isFailure) {
+                                            result = updateRepo.downloadApk(url, updateInfo?.sha256.orEmpty()) { pct -> updateProgress = pct }
+                                        }
+                                        result
                                             .onSuccess { file ->
                                                 downloadedApk = file
                                                 updateProgress = null
                                                 updateStatusMsg = strings.installNow
+                                                // Straight into the system installer, no second press.
+                                                val canInstall =
+                                                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+                                                        context.packageManager.canRequestPackageInstalls()
+                                                if (!canInstall) {
+                                                    com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = file
+                                                }
+                                                updateRepo.launchInstaller(file)
                                             }
                                             .onFailure {
                                                 updateProgress = null
                                                 updateStatusMsg = it.message
                                             }
+                                    }
+                                },
+                                onOpenUpdateInBrowser = {
+                                    val url = updateInfo?.apkUrl?.takeIf { it.isNotBlank() }
+                                        ?: "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk"
+                                    runCatching {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse(url)
+                                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
                                     }
                                 },
                                 onInstallUpdate = {

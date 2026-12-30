@@ -1,8 +1,8 @@
 {
-  "versionCode": 22,
-  "versionName": "1.7.7",
+  "versionCode": 23,
+  "versionName": "1.7.8",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "3aac99a41247a1ffc7739e732bc0fd9e556cdc9126fc6252bd2fd42c20401656",
-  "changelogAr": "تحديث ١.٧.٧: شريط معلومات المشغل الجديد. تحت في ملء الشاشة بقى فيه لوجو القناة ورقمها واسمها، شارة LIVE، البرنامج الحالي واللي بعده، والساعة، ودقة الصورة لما المشغل يعرفها، وزرارات سريعة (تشغيل/إيقاف، القناة السابقة والتالية، إعادة، أبعاد الصورة، المفضلة). ولو دوست مطوّل على OK بتفتح لوحة الخيارات.",
-  "changelogEn": "1.7.7: the new player info banner. In fullscreen you now get the channel badge, number and name, a LIVE tag, the current programme and what is next, the wall clock, the stream resolution when the player knows it, and quick buttons (play/pause, previous and next channel, restart, aspect ratio, favourite). Holding OK opens the options panel."
+  "sha256": "",
+  "changelogAr": "تحديث ١.٧.٨: تحديث الأونلاين بقى أسهل وأوضح. أول ما ينزّل الملف بيفتح شاشة التركيب على طول من غير ما تدوس تاني، ولو النت قطع بيعيد المحاولة لوحده مرة. وضفنا زرار «تحميل من المتصفح» لو التنزيل من جوه التطبيق فشل، فدايمًا فيه طريق يشتغل.",
+  "changelogEn": "1.7.8: the online update is simpler and clearer. As soon as the file downloads, the system installer opens by itself with no second press, and a dropped connection is retried once automatically. Added a \"download in browser\" button for when the in-app download fails, so there is always a route that works."
 }

@@ -107,7 +107,8 @@ data class AppStrings(
     val tonight: String,
     val autoNightMode: String,
     val nextProgramme: String,
-    val optionsTitle: String
+    val optionsTitle: String,
+    val downloadInBrowser: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -225,7 +226,8 @@ private val ArabicStrings = AppStrings(
     tonight = "سهرة اليوم",
     autoNightMode = "وضع ليلي تلقائي",
     nextProgramme = "التالي",
-    optionsTitle = "الخيارات"
+    optionsTitle = "الخيارات",
+    downloadInBrowser = "تحميل من المتصفح"
 )
 
 private val EnglishStrings = AppStrings(
@@ -343,7 +345,8 @@ private val EnglishStrings = AppStrings(
     tonight = "Tonight",
     autoNightMode = "Automatic night mode",
     nextProgramme = "Next",
-    optionsTitle = "Options"
+    optionsTitle = "Options",
+    downloadInBrowser = "Download in browser"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
