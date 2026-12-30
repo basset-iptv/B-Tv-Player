@@ -1,8 +1,8 @@
 {
-  "versionCode": 23,
-  "versionName": "1.7.8",
+  "versionCode": 24,
+  "versionName": "1.7.9",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "b273464de53f362828b1d412f7a4fbee2d670bb178f80fb7e6ba08ada329ee27",
-  "changelogAr": "تحديث ١.٧.٨: تحديث الأونلاين بقى أسهل وأوضح. أول ما ينزّل الملف بيفتح شاشة التركيب على طول من غير ما تدوس تاني، ولو النت قطع بيعيد المحاولة لوحده مرة. وضفنا زرار «تحميل من المتصفح» لو التنزيل من جوه التطبيق فشل، فدايمًا فيه طريق يشتغل.",
-  "changelogEn": "1.7.8: the online update is simpler and clearer. As soon as the file downloads, the system installer opens by itself with no second press, and a dropped connection is retried once automatically. Added a \"download in browser\" button for when the in-app download fails, so there is always a route that works."
+  "sha256": "",
+  "changelogAr": "تحديث ١.٧.٩: التركيب بقى بيمشي بأكتر من طريق، ولو الرسيفر رفض بيقولك السبب على الشاشة. بنجرّب تركيب من خلال نظام الحزم نفسه، وبعده فتح ملف الـAPK، وبعده أمر التركيب القديم — فأي واحد فيهم شغال بيكمّل. ولو الإذن مقفول بيقولك تسمح من الإعدادات وترجع وهو يكمّل لوحده، ولو مفيش برنامج تركيب خالص بيقولك تستخدم «تحميل من المتصفح».",
+  "changelogEn": "1.7.9: installing now tries more than one route, and when the box refuses it says why on screen. It first asks the system package installer directly, then the classic open-the-APK intent, then the legacy install action, so whichever one the box accepts carries on. If install permission is off it tells you to allow it in Settings and resumes by itself when you come back, and if the box has no installer at all it points you to Download in browser."
 }

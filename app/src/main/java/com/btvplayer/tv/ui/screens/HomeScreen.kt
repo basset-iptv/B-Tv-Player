@@ -181,6 +181,36 @@ fun HomeScreen(
                                 )
                             }
                         }
+                    } else if (featuredMatch == null) {
+                        Spacer(Modifier.width(20.dp))
+                        // Nothing picked and nothing playing: say where the ticker comes from, so the
+                        // empty spot does not just look like a missing feature.
+                        GlassFocusCard(
+                            onClick = { onNavigate(MainTab.SPORTS) },
+                            shape = RoundedCornerShape(22.dp),
+                            modifier = Modifier.width(260.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SportsSoccer,
+                                    contentDescription = null,
+                                    tint = LiquidPalette.GoldAccent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = strings.tickerHint,
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     } else if (featuredMatch != null) {
                         Spacer(Modifier.width(20.dp))
                         GlassFocusCard(
