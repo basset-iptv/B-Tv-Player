@@ -34,7 +34,6 @@ import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.AppSettings
 import com.btvplayer.tv.data.CacheManager
-import com.btvplayer.tv.data.CacheManager
 import com.btvplayer.tv.data.CachedCatalog
 import com.btvplayer.tv.data.DataUsageInfo
 import com.btvplayer.tv.data.ExtrasRepository
