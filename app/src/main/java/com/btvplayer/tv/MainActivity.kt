@@ -104,6 +104,21 @@ class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    // His box needed three presses to install an update: the first press only opens the "install
+    // unknown apps" screen and the old code stopped there. The downloaded file is kept here so
+    // coming back from that screen finishes the install instead of asking him to press again.
+    private var pendingInstallApk: java.io.File? = null
+
+    override fun onResume() {
+        super.onResume()
+        val apk = pendingInstallApk ?: return
+        val canInstall = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+            packageManager.canRequestPackageInstalls()
+        if (!canInstall) return
+        pendingInstallApk = null
+        runCatching { com.btvplayer.tv.data.UpdateRepository(applicationContext).launchInstaller(apk) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -781,7 +796,13 @@ private fun BTvAppRoot() {
                                     }
                                 },
                                 onInstallUpdate = {
-                                    downloadedApk?.let { updateRepo.launchInstaller(it) }
+                                    downloadedApk?.let { apk ->
+                                        val canInstall =
+                                            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+                                                context.packageManager.canRequestPackageInstalls()
+                                        if (!canInstall) pendingInstallApk = apk
+                                        updateRepo.launchInstaller(apk)
+                                    }
                                 },
                                 onOpenSetup = { showSetup = true },
                                 onToggleLaunchOnBoot = {
