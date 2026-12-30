@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
             packageManager.canRequestPackageInstalls()
         if (!canInstall) return
         com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = null
-        runCatching { com.btvplayer.tv.data.UpdateRepository(applicationContext).launchInstaller(apk) }
+        runCatching { com.btvplayer.tv.data.UpdateRepository(applicationContext).installUpdate(apk) }
     }
 
     // Picture-in-picture: leaving the app while a channel or film plays keeps it running in the
@@ -939,15 +939,20 @@ private fun BTvAppRoot() {
                                             .onSuccess { file ->
                                                 downloadedApk = file
                                                 updateProgress = null
-                                                updateStatusMsg = strings.installNow
+                                                updateStatusMsg = strings.installStarting
                                                 // Straight into the system installer, no second press.
-                                                val canInstall =
-                                                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
-                                                        context.packageManager.canRequestPackageInstalls()
-                                                if (!canInstall) {
-                                                    com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = file
+                                                val attempt = updateRepo.installUpdate(file)
+                                                updateStatusMsg = when (attempt) {
+                                                    com.btvplayer.tv.data.UpdateRepository.InstallAttempt.STARTED ->
+                                                        strings.installStarting
+                                                    com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NEEDS_PERMISSION -> {
+                                                        com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = file
+                                                        strings.installNeedsPermission
+                                                    }
+                                                    com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NO_INSTALLER ->
+                                                        strings.installNoInstaller
+                                                    else -> strings.installNow
                                                 }
-                                                updateRepo.launchInstaller(file)
                                             }
                                             .onFailure {
                                                 updateProgress = null
@@ -979,14 +984,21 @@ private fun BTvAppRoot() {
                                         return@SettingsScreen
                                     }
                                     downloadedApk = ready
-                                    ready.let { apk ->
-                                        val canInstall =
-                                            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
-                                                context.packageManager.canRequestPackageInstalls()
-                                        if (!canInstall) {
-                                            com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = apk
+                                    when (updateRepo.installUpdate(ready)) {
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.STARTED ->
+                                            updateStatusMsg = strings.installStarting
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NEEDS_PERMISSION -> {
+                                            com.btvplayer.tv.data.UpdateRepository.pendingInstallApk = ready
+                                            updateStatusMsg = strings.installNeedsPermission
                                         }
-                                        updateRepo.launchInstaller(apk)
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.NO_INSTALLER ->
+                                            updateStatusMsg = strings.installNoInstaller
+                                        com.btvplayer.tv.data.UpdateRepository.InstallAttempt.FILE_MISSING ->
+                                            updateStatusMsg = if (settings.language == AppLanguage.AR) {
+                                                "الملف ناقص، نزّل التحديث تاني"
+                                            } else {
+                                                "The file is incomplete, download it again"
+                                            }
                                     }
                                 },
                                 onOpenSetup = { showSetup = true },
