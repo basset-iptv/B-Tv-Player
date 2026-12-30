@@ -206,22 +206,19 @@ private fun GlassNavTabPill(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val bg = when {
-        selected -> Color.White
-        focused -> Color(0xE6101A2B)
+        selected -> Color(0xECFFFFFF)
+        focused -> Color(0x36FFFFFF)
         else -> Color.Transparent
     }
-    val fg = if (selected) Color(0xFF06121F) else Color.White
+    val fg = if (selected) Color(0xFF0F172A) else LiquidPalette.TextPrimary
 
     Row(
         modifier = Modifier
             .clip(CircleShape)
             .background(bg)
             .then(
-                when {
-                    focused && selected -> Modifier.border(2.dp, Color(0xFF06121F), CircleShape)
-                    focused -> Modifier.border(1.5.dp, Color.White, CircleShape)
-                    else -> Modifier
-                }
+                if (focused && !selected) Modifier.border(1.5.dp, Color(0xCCFFFFFF), CircleShape)
+                else Modifier
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .focusable(interactionSource = interaction)
@@ -251,25 +248,17 @@ fun GlassPillButton(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
 
-    // Contrast over bright video and in every theme: a light fill always carries near-black text,
-    // and a dark fill always carries white. Nothing here relies on a translucent fill any more,
-    // because a 25%-white pill with white text disappears on a bright picture.
     val bg = when {
-        accentColor != null -> if (focused) accentColor else accentColor
-        primary -> Color.White
-        focused -> Color(0xE6101A2B)
+        accentColor != null -> if (focused) accentColor else accentColor.copy(alpha = 0.85f)
+        primary -> if (focused) Color.White else Color(0xE6FFFFFF)
+        focused -> Color(0x40FFFFFF)
         else -> Color(0x1EFFFFFF)
     }
     val fg = when {
-        primary || accentColor != null -> Color(0xFF06121F)
-        else -> Color.White
+        primary || accentColor != null -> Color(0xFF0F172A)
+        else -> LiquidPalette.TextPrimary
     }
-    val borderColor = when {
-        focused && (primary || accentColor != null) -> Color(0xFF06121F)
-        focused -> Color.White
-        primary || accentColor != null -> Color(0x33000000)
-        else -> Color(0x38FFFFFF)
-    }
+    val borderColor = if (focused) Color.White else Color(0x38FFFFFF)
 
     Row(
         modifier = modifier
