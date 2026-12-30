@@ -128,11 +128,25 @@ fun VideoPlayerScreen(
     // Channel list inside fullscreen: the left arrow opens it instead of dropping back to Live TV.
     var showChannelList by remember { mutableStateOf(false) }
 
+    // TEMPORARY: a small on-screen line that names the key the box actually sends, which handler saw
+    // it and whether the channel list toggled. One photo of it settles the left arrow for good.
+    var keyLog by remember { mutableStateOf("keys: waiting") }
+    fun logKey(source: String, keyCode: Int, action: Int) {
+        val actionName = when (action) {
+            android.view.KeyEvent.ACTION_DOWN -> "DOWN"
+            android.view.KeyEvent.ACTION_UP -> "UP"
+            else -> "A$action"
+        }
+        keyLog = "$source key=$keyCode(${android.view.KeyEvent.keyCodeToString(keyCode)}) $actionName " +
+            "screen=PLAYER:${item.type} list=${if (showChannelList) "ON" else "off"}"
+    }
+
     // The Activity routes D-pad left here first, because on a TV box the key can be consumed by the
     // player surface or the window before Compose sees it.
     DisposableEffect(Unit) {
         FullscreenKeyRouter.handler = { keyCode ->
             if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT && item.type == MediaType.LIVE) {
+                logKey("ACTIVITY", keyCode, android.view.KeyEvent.ACTION_DOWN)
                 showChannelList = !showChannelList
                 true
             } else {
@@ -152,6 +166,7 @@ fun VideoPlayerScreen(
             // so the handler has to see them before the surface does.
             .onPreviewKeyEvent { event ->
                 if (event.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+                logKey("COMPOSE", event.nativeKeyEvent.keyCode, event.nativeKeyEvent.action)
                 when (event.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                         if (!showOsd) showOsd = true else playerManager.togglePlayPause()
@@ -173,7 +188,9 @@ fun VideoPlayerScreen(
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
                         if (item.type == MediaType.LIVE) {
-                            // handled by the Activity router above; nothing to do here
+                            // Same toggle as the Activity router. Whichever of the two sees the key
+                            // first opens the list, and the other one never runs for that press.
+                            showChannelList = !showChannelList
                         } else {
                             playerManager.player.seekTo((playerManager.player.currentPosition - 15_000L).coerceAtLeast(0L))
                             showOsd = true
@@ -205,6 +222,19 @@ fun VideoPlayerScreen(
                 }
             }
     ) {
+        // TEMPORARY diagnostic line (top-left). Removed once the left arrow is confirmed on the box.
+        Text(
+            text = keyLog,
+            color = Color(0xCCFFFFFF),
+            fontSize = 11.sp,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(10.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0x99000000))
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+
         if (showChannelList && item.type == MediaType.LIVE) {
             // Channel list inside fullscreen, so zapping never leaves the player.
             GlassSurface(
