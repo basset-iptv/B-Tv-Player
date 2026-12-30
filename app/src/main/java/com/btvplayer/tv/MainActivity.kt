@@ -61,6 +61,7 @@ import com.btvplayer.tv.data.WatchProgress
 import com.btvplayer.tv.player.TvPlayerManager
 import com.btvplayer.tv.ui.components.DataUsagePopup
 import com.btvplayer.tv.ui.components.DynamicIslandOverlay
+import com.btvplayer.tv.ui.components.BootStartHelpPopup
 import com.btvplayer.tv.ui.components.VoiceSearchHint
 import com.btvplayer.tv.ui.components.WeatherPopup
 import com.btvplayer.tv.ui.components.rememberVoiceSearchLauncher
@@ -76,6 +77,7 @@ import com.btvplayer.tv.ui.screens.SportsScreen
 import com.btvplayer.tv.ui.screens.VideoPlayerScreen
 import com.btvplayer.tv.ui.screens.VodScreen
 import com.btvplayer.tv.ui.theme.BTvTheme
+import com.btvplayer.tv.util.BootStartHelper
 import com.btvplayer.tv.ui.theme.LiquidGlassBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -123,6 +125,7 @@ private fun BTvAppRoot() {
     var showDataPopup by remember { mutableStateOf(false) }
     var showWeatherPopup by remember { mutableStateOf(false) }
     var showVoiceHint by remember { mutableStateOf(false) }
+    var showBootHelp by remember { mutableStateOf(false) }
     var dataUsage by remember { mutableStateOf(DataUsageInfo(0L, 0L, "")) }
     var speedResult by remember { mutableStateOf<SpeedTestResult?>(null) }
     var speedRunning by remember { mutableStateOf(false) }
@@ -205,6 +208,7 @@ private fun BTvAppRoot() {
             showDataPopup = false
             showWeatherPopup = false
             showVoiceHint = false
+            showBootHelp = false
         }
     }
 
@@ -694,6 +698,13 @@ private fun BTvAppRoot() {
                                     downloadedApk?.let { updateRepo.launchInstaller(it) }
                                 },
                                 onOpenSetup = { showSetup = true },
+                                onToggleLaunchOnBoot = {
+                                    val next = !settings.launchOnBoot
+                                    persistSettings(settings.copy(launchOnBoot = next))
+                                    // Turning it on is only half the job on OEM builds: show what to allow
+                                    // and offer the system screen where it is allowed.
+                                    showBootHelp = next
+                                },
                                 cacheSizeBytes = cacheSizeBytes,
                                 onClearCache = {
                                     // Only the app cache (images, temporary files). The subscription,
@@ -765,6 +776,17 @@ private fun BTvAppRoot() {
 
             if (showVoiceHint) {
                 VoiceSearchHint(language = settings.language, onClose = { showVoiceHint = false })
+            }
+
+            if (showBootHelp) {
+                BootStartHelpPopup(
+                    language = settings.language,
+                    onOpenSettings = {
+                        BootStartHelper.openAutostartSettings(context)
+                        showBootHelp = false
+                    },
+                    onClose = { showBootHelp = false }
+                )
             }
 
             // Global Dynamic Island Alert Overlay above EVERYTHING (including Fullscreen Video!)
