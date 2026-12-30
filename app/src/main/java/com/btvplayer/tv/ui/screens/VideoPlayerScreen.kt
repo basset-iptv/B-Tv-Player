@@ -148,10 +148,13 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        if (item.type != MediaType.LIVE) {
+                        if (item.type == MediaType.LIVE) {
+                            // on a live channel the left arrow goes back to the channel list
+                            onBack()
+                        } else {
                             playerManager.player.seekTo((playerManager.player.currentPosition - 15_000L).coerceAtLeast(0L))
+                            showOsd = true
                         }
-                        showOsd = true
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {

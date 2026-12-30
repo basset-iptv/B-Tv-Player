@@ -34,6 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,6 +116,8 @@ fun LiveTvScreen(
 
     var focusedChannel by remember(filtered) { mutableStateOf(filtered.firstOrNull()) }
     var previewChannel by remember { mutableStateOf<MediaItem?>(null) }
+    // D-pad gestures: one press = mini player, double press = fullscreen, long press = favourite
+    var lastPressMs by remember { mutableStateOf(0L) }
 
     Row(
         modifier = Modifier
@@ -170,19 +177,46 @@ fun LiveTvScreen(
                     items(filtered, key = { it.id }) { ch ->
                         val isFav = favorites.contains(ch.id)
                         val isSel = focusedChannel?.id == ch.id
+                        var pressedAt by remember(ch.id) { mutableStateOf(0L) }
                         GlassFocusCard(
                             onClick = {
+                                val now = System.currentTimeMillis()
+                                val isDouble = now - lastPressMs in 1..500
+                                lastPressMs = now
                                 focusedChannel = ch
-                                if (previewChannel?.id == ch.id) {
+                                if (isDouble) {
+                                    // double press: straight to fullscreen
                                     onPlayFullscreen(ch, filtered)
                                 } else {
+                                    // single press: play it in the mini player
                                     previewChannel = ch
                                     playerManager?.playVideo(ch.streamUrl)
                                 }
                             },
                             shape = RoundedCornerShape(18.dp),
                             highlighted = isSel,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onKeyEvent { ev ->
+                                    if (ev.key != Key.DirectionCenter && ev.key != Key.Enter) {
+                                        false
+                                    } else if (ev.type == KeyEventType.KeyDown) {
+                                        if (pressedAt == 0L) pressedAt = System.currentTimeMillis()
+                                        false
+                                    } else if (ev.type == KeyEventType.KeyUp) {
+                                        val held = System.currentTimeMillis() - pressedAt
+                                        pressedAt = 0L
+                                        if (held >= 600L) {
+                                            // long press: toggle favourite and swallow the click
+                                            onToggleFavorite(ch.id)
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    } else {
+                                        false
+                                    }
+                                }
                         ) {
                             Row(
                                 modifier = Modifier
