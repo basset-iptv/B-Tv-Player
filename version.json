@@ -1,8 +1,8 @@
 {
-  "versionCode": 31,
-  "versionName": "1.7.16",
+  "versionCode": 32,
+  "versionName": "1.7.17",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "5f000c9bb5c4146dbc76023374b709c0731b223c43ff34def841e89c622fffb7",
-  "changelogAr": "تحديث ١.٧.١٦: البانر رجع تحت الشاشة ومابقاش يطلع في النص، ورسالة خطأ المصدر مابقتش تركب عليه. أزرار البانر بتتوصل بالريموت في البث المباشر: دوسة OK بتطلّع البانر، ودوسة OK تانية بتحط التركيز على أول زرار، وبعدها يمين/شمال بين الأزرار وOK ينفّذ وBack يخرج، وفوق/تحت لسه بيغيّروا القناة طول ما البانر مش متحدد. والشرايط الجانبية بقت شبه مصمتة فالنص مقروء فوق أي صورة.",
-  "changelogEn": "1.7.16: the banner is back at the bottom of the screen instead of appearing mid-screen, and the source-error message no longer sits on it. The banner's buttons are reachable with the remote in live TV: OK shows the banner, a second OK puts focus on its first button, then left/right move between the buttons, OK acts and Back leaves, while up/down still zap channels when the banner is not focused. The side panels are near-opaque so the text reads over any picture."
+  "sha256": "0ce7b708fc51bc536c80ece1e234c7daedafb79185b7f6e6857e1c224ffc1dfc",
+  "changelogAr": "تحديث ١.٧.١٧: كروت الماتشات في الرئيسية اتعملت من جديد — المسابقة والوقت فوق، وكل فريق في سطر لوحده بشعاره ونتيجته، والأسامي بقت تاخد عرض الكارت كله فمابقيتش تتقطع. شعارات الأندية الحقيقية بقت بتيجي من فيد الماتشات نفسه. والمسلسلات: زرار الحلقة السابقة والتالية بيشتغلوا من البانر.",
+  "changelogEn": "1.7.17: the home match cards are rebuilt — competition and time on top, then each club on its own line with its crest and score, so names get the full card width and are no longer cut off. Real club crests now come from the match feed itself. And for series, previous and next episode work from the banner."
 }
