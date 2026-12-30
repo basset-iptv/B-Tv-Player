@@ -43,8 +43,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -94,12 +102,16 @@ fun GlassSheet(
     onClose: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    // Every sheet takes the D-pad focus as soon as it opens, so the remote acts on the sheet and
-    // never on the screen behind it.
-    val sheetFocus = remember { FocusRequester() }
+    // Focus has to start on a real control inside the sheet, and it must never leave while the
+    // sheet is open. requestFocus is retried for the frames where the sheet is composed but not
+    // placed yet, which is why the old single call could fail and leave focus behind the popup.
+    val firstControl = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(60)
-        runCatching { sheetFocus.requestFocus() }
+        repeat(20) {
+            if (runCatching { firstControl.requestFocus() }.isSuccess) return@LaunchedEffect
+            kotlinx.coroutines.delay(30)
+        }
     }
 
     // Back closes the sheet and nothing else: it can never fall through and close the app.
@@ -109,16 +121,32 @@ fun GlassSheet(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xB3000000))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+            .onPreviewKeyEvent { ev ->
+                val direction = when (ev.key) {
+                    Key.DirectionUp -> FocusDirection.Up
+                    Key.DirectionDown -> FocusDirection.Down
+                    Key.DirectionLeft -> FocusDirection.Left
+                    Key.DirectionRight -> FocusDirection.Right
+                    else -> null
+                }
+                if (direction == null) {
+                    false
+                } else {
+                    if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount == 0) {
+                        focusManager.moveFocus(direction)
+                    }
+                    // Direction keys are swallowed here, so focus can never walk out to the screen
+                    // behind the sheet while it is open.
+                    true
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         GlassSurface(
             shape = RoundedCornerShape(30.dp),
             strong = true,
-            modifier = Modifier
-                .width(760.dp)
-                .focusRequester(sheetFocus)
-                .focusable()
+            modifier = Modifier.width(760.dp)
         ) {
             Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
@@ -127,7 +155,11 @@ fun GlassSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    GlassPillButton(label = "✕", onClick = onClose)
+                    GlassPillButton(
+                        label = "✕",
+                        onClick = onClose,
+                        modifier = Modifier.focusRequester(firstControl)
+                    )
                 }
                 content()
             }
