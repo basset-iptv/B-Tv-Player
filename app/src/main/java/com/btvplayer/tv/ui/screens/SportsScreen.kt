@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.LeagueKey
 import com.btvplayer.tv.data.MatchItem
 import com.btvplayer.tv.data.MatchStatus
@@ -57,6 +58,9 @@ fun SportsScreen(
     reminders: Set<String>,
     loading: Boolean,
     onSelectLeague: (LeagueKey) -> Unit,
+    dayOffset: Int,
+    onDayChange: (Int) -> Unit,
+    language: AppLanguage,
     onToggleReminder: (MatchItem) -> Unit,
     onRefresh: () -> Unit,
     onTestGoalAlert: () -> Unit
@@ -100,6 +104,35 @@ fun SportsScreen(
                     onClick = { onSelectLeague(league) }
                 )
             }
+        }
+
+        // Day navigation: yesterday / today / tomorrow, with the date of the day shown
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            val isArabic = language == AppLanguage.AR
+            listOf(
+                -1 to (if (isArabic) "أمس" else "Yesterday"),
+                0 to (if (isArabic) "اليوم" else "Today"),
+                1 to (if (isArabic) "غدًا" else "Tomorrow")
+            ).forEach { (offset, label) ->
+                GlassPillButton(
+                    label = label,
+                    primary = dayOffset == offset,
+                    onClick = { onDayChange(offset) }
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = java.text.SimpleDateFormat(
+                    if (isArabic) "EEEE d MMMM" else "EEE d MMM",
+                    if (isArabic) java.util.Locale("ar") else java.util.Locale.US
+                ).format(java.util.Date(System.currentTimeMillis() + dayOffset * 86_400_000L)),
+                color = LiquidPalette.TextSecondary,
+                fontSize = 13.sp
+            )
         }
 
         if (loading && matches.isEmpty()) {
