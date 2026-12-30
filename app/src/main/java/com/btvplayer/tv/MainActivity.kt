@@ -1226,7 +1226,7 @@ private fun fullScreenDialog() = DialogProperties(
  * A dialog window is not hardware accelerated by default, and a WebView inside one then plays the
  * audio with no picture at all. Turning the flag on is what lets the embedded player draw frames.
  */
-@androidx.compose.ui.ExperimentalComposeUiApi
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun FullScreenDialogWindow(content: @Composable () -> Unit) {
     val view = LocalView.current
