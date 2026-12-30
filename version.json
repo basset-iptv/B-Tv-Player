@@ -1,8 +1,8 @@
 {
-  "versionCode": 34,
-  "versionName": "1.8.0",
+  "versionCode": 35,
+  "versionName": "1.8.1",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "69d313eee3061a01c7f029bc0f2dcb4e2e1503b92c6dc7925b169e74c46c08b7",
-  "changelogAr": "تحديث ١.٨.٠: قسم يوتيوب جوه التطبيق — تايل يوتيوب في الرئيسية بيفتحه، وفيه بحث ونتايج بالصور والمدة والقناة والمشاهدات، والتشغيل جوّه المشغل بتاعنا. دي أول نسخة تجريبية: لو فيديو مارضيش يشتغل، السبب اللي يوتيوب بيرجعه هيظهر على الشاشة. البحث والتصفح شغالين. تسجيل الدخول والاشتراكات في المرحلة الجاية.",
-  "changelogEn": "1.8.0: an in-app YouTube section — the YouTube tile on Home opens it, with search and results showing thumbnails, duration, channel and views, and playback inside our own player. This is the first test build: if a video will not play, YouTube's own reason is shown on screen. Search and browsing work. Sign-in and subscriptions come next."
+  "sha256": "d0260308c58cd5bdf52b5bb62501d9ebcf1aa2110d1d727c3ef34958bed106d8",
+  "changelogAr": "تحديث ١.٨.١: تشغيل يوتيوب بقى جوه التطبيق عبر مشغل يوتيوب الرسمي المدمج، فالصورة مابتطلعش بره B Tv Player. OK تشغيل/إيقاف، يمين/شمال تقديم ١٠ ثواني، وBack رجوع. ولو يوتيوب رفض الفيديو بيظهر السبب بالكلام على الشاشة، وشيلنا الإشعار اللي كان بيركب على خانة البحث.",
+  "changelogEn": "1.8.1: YouTube playback now happens inside the app through YouTube's official embedded player, so the picture never leaves B Tv Player. OK plays or pauses, left/right seek 10 seconds, Back returns. If YouTube refuses a video the reason is shown in words on screen, and the notification that overlapped the search field is gone."
 }
