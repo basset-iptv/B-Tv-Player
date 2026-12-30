@@ -3,6 +3,6 @@
   "versionName": "1.7.1",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٧.١: سهم الشمال جوه ملء الشاشة بقى بيفتح قائمة القنوات فعلاً. وماتشات كأس مصر بقت تظهر في قسم الرياضة مع الدوري المصري، فماتشات الأهلي والزمالك وبيراميدز في الكأس مش هتغيب.",
-  "changelogEn": "1.7.1: the left arrow inside fullscreen now really opens the channel list. Egypt Cup matches now show in Sports together with the Egyptian league, so Al Ahly, Zamalek and Pyramids cup games are not missing."
+  "changelogAr": "تحديث ١.٧.١: سهم الشمال جوه ملء الشاشة بقى بيفتح قائمة القنوات فعلاً. ماتشات كأس مصر بقت تظهر مع الدوري المصري. وشيلنا خانات مفاتيح الـ API القديمة من الإعدادات ورتبناها أنضف.",
+  "changelogEn": "1.7.1: the left arrow inside fullscreen now really opens the channel list. Egypt Cup matches now show together with the Egyptian league. The old API key fields are gone from Settings and the page is tidier."
 }
