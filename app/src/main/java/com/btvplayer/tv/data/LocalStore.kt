@@ -60,6 +60,16 @@ class LocalStore(private val context: Context) {
         prefs.edit().putStringSet("match_reminders", ids).apply()
     }
 
+    fun loadPickedMatches(): List<PickedMatch> {
+        val raw = prefs.getString("picked_matches_json", null) ?: return emptyList()
+        val type = object : TypeToken<List<PickedMatch>>() {}.type
+        return runCatching { gson.fromJson<List<PickedMatch>>(raw, type) }.getOrDefault(emptyList())
+    }
+
+    fun savePickedMatches(list: List<PickedMatch>) {
+        prefs.edit().putString("picked_matches_json", gson.toJson(list.take(20))).apply()
+    }
+
     fun loadCustomStations(): List<RadioStation> {
         val raw = prefs.getString("custom_radio_json", null) ?: return emptyList()
         val type = object : TypeToken<List<RadioStation>>() {}.type
@@ -68,6 +78,24 @@ class LocalStore(private val context: Context) {
 
     fun saveCustomStations(list: List<RadioStation>) {
         prefs.edit().putString("custom_radio_json", gson.toJson(list)).apply()
+    }
+
+    /**
+     * What he actually watches and when, as counts per six-hour band ("2|item-id"). Continue-watching
+     * uses it to put the things he usually opens at this time of day first.
+     */
+    fun loadWatchHabits(): Map<String, Int> {
+        val raw = prefs.getString("watch_habits_json", null) ?: return emptyMap()
+        val type = object : TypeToken<Map<String, Int>>() {}.type
+        return runCatching { gson.fromJson<Map<String, Int>>(raw, type) }.getOrDefault(emptyMap())
+    }
+
+    fun recordWatch(itemId: String, band: Int) {
+        if (itemId.isBlank()) return
+        val habits = loadWatchHabits().toMutableMap()
+        val key = "$band|$itemId"
+        habits[key] = (habits[key] ?: 0) + 1
+        prefs.edit().putString("watch_habits_json", gson.toJson(habits)).apply()
     }
 
     fun loadWatchHistory(): List<WatchProgress> {

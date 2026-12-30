@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -401,6 +402,14 @@ fun SettingsScreen(
                                 label = strings.reminderSoundLabel,
                                 checked = settings.reminderSoundEnabled,
                                 onToggle = { onUpdateSettings(settings.copy(reminderSoundEnabled = !settings.reminderSoundEnabled)) }
+                            )
+                            HorizontalDivider(color = Color(0x1CFFFFFF))
+                            IosSettingToggleRow(
+                                icon = Icons.Rounded.DarkMode,
+                                iconBg = Color(0xFF6366F1),
+                                label = strings.autoNightMode,
+                                checked = settings.autoNightMode,
+                                onToggle = { onUpdateSettings(settings.copy(autoNightMode = !settings.autoNightMode)) }
                             )
                         }
                     }
