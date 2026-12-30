@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,9 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -119,6 +123,8 @@ fun VideoPlayerScreen(
     }
 
     val currentIdx = channelQueue.indexOfFirst { it.id == item.id }
+    // Channel list inside fullscreen: the left arrow opens it instead of dropping back to Live TV.
+    var showChannelList by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -149,8 +155,8 @@ fun VideoPlayerScreen(
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
                         if (item.type == MediaType.LIVE) {
-                            // on a live channel the left arrow goes back to the channel list
-                            onBack()
+                            // stays in fullscreen: the channel list slides in over the video
+                            showChannelList = !showChannelList
                         } else {
                             playerManager.player.seekTo((playerManager.player.currentPosition - 15_000L).coerceAtLeast(0L))
                             showOsd = true
@@ -158,15 +164,21 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        if (item.type != MediaType.LIVE) {
+                        if (showChannelList) {
+                            showChannelList = false
+                        } else if (item.type != MediaType.LIVE) {
                             playerManager.player.seekTo(playerManager.player.currentPosition + 15_000L)
                         }
                         showOsd = true
                         true
                     }
                     KeyEvent.KEYCODE_BACK -> {
-                        val now = System.currentTimeMillis()
-                        if (now - lastBackMs < 900L) onBack() else { lastBackMs = now; showOsd = true }
+                        if (showChannelList) {
+                            showChannelList = false
+                        } else {
+                            val now = System.currentTimeMillis()
+                            if (now - lastBackMs < 900L) onBack() else { lastBackMs = now; showOsd = true }
+                        }
                         true
                     }
                     else -> {
@@ -176,6 +188,42 @@ fun VideoPlayerScreen(
                 }
             }
     ) {
+        if (showChannelList && item.type == MediaType.LIVE) {
+            // Channel list inside fullscreen, so zapping never leaves the player.
+            GlassSurface(
+                shape = RoundedCornerShape(28.dp),
+                strong = true,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 18.dp)
+                    .width(360.dp)
+                    .fillMaxHeight(0.82f)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = strings.tabLive,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
+                    )
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(channelQueue, key = { it.id }) { channel ->
+                            val isCurrent = channel.id == item.id
+                            GlassPillButton(
+                                label = if (channel.channelNumber > 0) "${channel.channelNumber}  ${channel.title}" else channel.title,
+                                primary = isCurrent,
+                                onClick = {
+                                    showChannelList = false
+                                    if (!isCurrent) onSwitchChannel(channel)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {

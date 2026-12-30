@@ -200,7 +200,11 @@ private val ArabicStrings = AppStrings(
         when (it) {
             LeagueKey.ALL -> "الكل"
             LeagueKey.EGYPT -> "الدوري المصري"
+            LeagueKey.EPL -> "الدوري الإنجليزي"
             LeagueKey.LALIGA -> "الدوري الإسباني"
+            LeagueKey.SERIE_A -> "الدوري الإيطالي"
+            LeagueKey.BUNDESLIGA -> "الدوري الألماني"
+            LeagueKey.LIGUE1 -> "الدوري الفرنسي"
             LeagueKey.UCL -> "أبطال أوروبا"
             LeagueKey.AFCON -> "كأس أفريقيا"
         }
@@ -306,7 +310,11 @@ private val EnglishStrings = AppStrings(
         when (it) {
             LeagueKey.ALL -> "All"
             LeagueKey.EGYPT -> "Egyptian PL"
+            LeagueKey.EPL -> "Premier League"
             LeagueKey.LALIGA -> "La Liga"
+            LeagueKey.SERIE_A -> "Serie A"
+            LeagueKey.BUNDESLIGA -> "Bundesliga"
+            LeagueKey.LIGUE1 -> "Ligue 1"
             LeagueKey.UCL -> "Champions League"
             LeagueKey.AFCON -> "AFCON"
         }

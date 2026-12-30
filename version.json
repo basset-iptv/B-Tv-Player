@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "1.6.4",
+  "versionCode": 15,
+  "versionName": "1.7.0",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٦.٤: البحث الصوتي بشكل جديد — شاشة زجاجية من تصميمنا بدل نافذة جوجل، فيها أعمدة بتتحرك مع صوتك. بتطلب إذن المايك مرة واحدة، ولغة الاستماع بتبع لغة البرنامج. ولو الجهاز مفيهوش خدمة صوت، بيستخدم بحث النظام.",
-  "changelogEn": "1.6.4: a new voice search experience - our own glass listening screen with bars that move with your voice instead of the Google dialog. It asks for the microphone once, listens in the app language, and falls back to the system search only when the box has no speech service."
+  "changelogAr": "تحديث ١.٧.٠: الدوري الإنجليزي والإسباني والإيطالي والألماني والفرنسي بقوا في قسم الرياضة جنب الدوري المصري وأبطال أوروبا، بنتائج حقيقية. والقنوات المباشرة: سهم الشمال جوه ملء الشاشة بيفتح قائمة القنوات فوق الفيديو، فتقدر تنقّل بين القنوات من غير ما تخرج من ملء الشاشة.",
+  "changelogEn": "1.7.0: the Premier League, La Liga, Serie A, Bundesliga and Ligue 1 are now in Sports next to the Egyptian league and the Champions League, with real scores. Live TV: the left arrow inside fullscreen opens the channel list over the video, so you can zap between channels without leaving fullscreen."
 }

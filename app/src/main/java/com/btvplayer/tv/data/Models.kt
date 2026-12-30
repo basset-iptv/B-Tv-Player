@@ -72,7 +72,11 @@ data class RadioStation(
 enum class LeagueKey(val espnSlug: String, val footballDataCode: String, val apiFootballId: Int) {
     ALL("", "", 0),
     EGYPT("egy.1", "", 233),
+    EPL("eng.1", "PL", 39),
     LALIGA("esp.1", "PD", 140),
+    SERIE_A("ita.1", "SA", 135),
+    BUNDESLIGA("ger.1", "BL1", 78),
+    LIGUE1("fra.1", "FL1", 61),
     UCL("uefa.champions", "CL", 2),
     AFCON("caf.nations", "", 6)
 }
