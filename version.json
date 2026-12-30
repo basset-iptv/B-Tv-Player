@@ -1,8 +1,8 @@
 {
-  "versionCode": 35,
-  "versionName": "1.8.1",
+  "versionCode": 36,
+  "versionName": "1.8.2",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "01152a495f6c4cee13af77baecc15c0fa12930297dcb5883b5460fb20f2b5250",
-  "changelogAr": "تحديث ١.٨.١: تشغيل يوتيوب بقى جوه التطبيق عبر مشغل يوتيوب الرسمي المدمج، فالصورة مابتطلعش بره B Tv Player. OK تشغيل/إيقاف، يمين/شمال تقديم ١٠ ثواني، وBack رجوع. ولو يوتيوب رفض الفيديو بيظهر السبب بالكلام على الشاشة، وشيلنا الإشعار اللي كان بيركب على خانة البحث.",
-  "changelogEn": "1.8.1: YouTube playback now happens inside the app through YouTube's official embedded player, so the picture never leaves B Tv Player. OK plays or pauses, left/right seek 10 seconds, Back returns. If YouTube refuses a video the reason is shown in words on screen, and the notification that overlapped the search field is gone."
+  "sha256": "f4f7a02ab741dd48c203449260c32af21627b6b3df560a54117f0aa20d0b110b",
+  "changelogAr": "تحديث ١.٨.٢: الفيديو بقى يشتغل في يوتيوب جوّه التطبيق، بعد ما كان بيطلع خطأ ١٥٢ على شاشة سودا مع كل فيديو. الريموت بقى بيتحرك جوّه قسم يوتيوب ومش بيطلع للشاشة اللي وراه، وزرار Back بيرجع خطوة واحدة بدل ما يقفل التطبيق. وشاشة يوتيوب بقت تفتح على فيديوهات بدل رسالة خطأ ٤٠٠.",
+  "changelogEn": "1.8.2: YouTube videos now play inside the app; before, every video ended on a black screen with error 152. The remote now moves inside the YouTube section instead of escaping to the screen behind it, and Back steps out one level instead of closing the app. The YouTube screen now opens on videos instead of a 400 error."
 }
