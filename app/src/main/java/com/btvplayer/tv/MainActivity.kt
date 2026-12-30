@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
 import com.btvplayer.tv.alerts.AlertBus
 import com.btvplayer.tv.alerts.ReminderScheduler
+import com.btvplayer.tv.alerts.AlertSound
 import com.btvplayer.tv.alerts.SportsNotifier
 import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
@@ -85,6 +86,8 @@ import com.btvplayer.tv.ui.screens.SettingsScreen
 import com.btvplayer.tv.ui.screens.SportsScreen
 import com.btvplayer.tv.ui.screens.VideoPlayerScreen
 import com.btvplayer.tv.ui.screens.VodScreen
+import com.btvplayer.tv.ui.screens.YouTubeScreen
+import com.btvplayer.tv.youtube.YouTubeClient
 import com.btvplayer.tv.ui.theme.BTvTheme
 import com.btvplayer.tv.ui.theme.ThemeState
 import com.btvplayer.tv.util.BootStartHelper
@@ -220,6 +223,8 @@ private fun BTvAppRoot() {
     // Set by the Favorites tile on Home so Live TV opens on the Favorites category.
     var liveCategoryRequest by remember { mutableStateOf<String?>(null) }
     var liveCategoryRequestId by remember { mutableStateOf(0) }
+    // The YouTube section is its own full screen inside the app, opened from the home tile.
+    var showYouTube by remember { mutableStateOf(false) }
     var showSetup by remember { mutableStateOf(false) }
     var syncingPlaylist by remember { mutableStateOf(false) }
     var setupError by remember { mutableStateOf<String?>(null) }
@@ -401,6 +406,13 @@ private fun BTvAppRoot() {
     LaunchedEffect(Unit) {
         AlertBus.alerts.collect { alert ->
             activeAlert = alert
+            // The island is our own drawing, so its sound has to come from us; a goal or reminder
+            // is heard even while a channel is playing on the media stream.
+            if (settings.reminderSoundEnabled &&
+                (alert.kind == AlertKind.REMINDER || alert.kind == AlertKind.GOAL)
+            ) {
+                AlertSound.play(context)
+            }
             delay(4_500L)
             if (activeAlert?.id == alert.id) {
                 activeAlert = null
@@ -713,6 +725,7 @@ private fun BTvAppRoot() {
                                     liveCategoryRequestId += 1
                                     currentTab = MainTab.LIVE
                                 },
+                                onOpenYouTube = { showYouTube = true },
                                 onOpenSetup = { showSetup = true },
                                 onLoadDemo = ::loadDemo,
                                 onResumeItem = { hist ->
@@ -1036,6 +1049,39 @@ private fun BTvAppRoot() {
                         }
                     }
                 }
+            }
+
+            if (showYouTube && playingItem == null) {
+                YouTubeScreen(
+                    strings = strings,
+                    onBack = { showYouTube = false },
+                    onPlay = { video ->
+                        scope.launch {
+                            val url = runCatching { YouTubeClient.streams(video.id).first() }.getOrNull()
+                            if (url == null) {
+                                AlertBus.emit(
+                                    DynamicAlert(
+                                        kind = AlertKind.INFO,
+                                        title = strings.youtubeFailed,
+                                        subtitle = video.title,
+                                        badge = "YT"
+                                    )
+                                )
+                            } else {
+                                playingQueue = emptyList()
+                                playingItem = MediaItem(
+                                    id = "yt_${video.id}",
+                                    title = video.title,
+                                    category = video.channel,
+                                    streamUrl = url,
+                                    logoUrl = video.thumbnail,
+                                    type = MediaType.MOVIE
+                                )
+                                showYouTube = false
+                            }
+                        }
+                    }
+                )
             }
 
             if (showDataPopup) {

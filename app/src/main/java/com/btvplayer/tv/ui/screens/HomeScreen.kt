@@ -76,6 +76,7 @@ fun HomeScreen(
     onPlayChannel: (MediaItem) -> Unit = {},
     onPlayMovie: (MediaItem) -> Unit = {},
     onOpenFavorites: () -> Unit = {},
+    onOpenYouTube: () -> Unit = {},
     homeSectionOrder: List<HomeSection> = HomeSection.defaultOrder,
     hiddenHomeSections: List<HomeSection> = emptyList()
 ) {
@@ -232,18 +233,8 @@ fun HomeScreen(
 
                         // YouTube tile, identical shape, icon centred. The YouTube section itself
                         // is the next round; until then it opens the YouTube app on the box.
-                        val ctx = LocalContext.current
                         GlassFocusCard(
-                            onClick = {
-                                runCatching {
-                                    ctx.startActivity(
-                                        android.content.Intent(
-                                            android.content.Intent.ACTION_VIEW,
-                                            android.net.Uri.parse("https://www.youtube.com")
-                                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
-                            },
+                            onClick = onOpenYouTube,
                             shape = RoundedCornerShape(20.dp),
                             modifier = Modifier.width(150.dp).height(96.dp)
                         ) {
