@@ -48,6 +48,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +78,7 @@ import androidx.media3.ui.PlayerView
 import com.btvplayer.tv.data.MediaItem
 import com.btvplayer.tv.data.MediaType
 import com.btvplayer.tv.player.FullscreenKeyRouter
+import com.btvplayer.tv.player.Screenshot
 import com.btvplayer.tv.player.TvPlayerManager
 import com.btvplayer.tv.ui.components.GlassPillButton
 import com.btvplayer.tv.ui.i18n.AppStrings
@@ -189,6 +192,22 @@ fun VideoPlayerScreen(
     val currentIdx = channelQueue.indexOfFirst { it.id == item.id }
     // Channel list inside fullscreen: the left arrow opens it instead of dropping back to Live TV.
     var showChannelList by remember { mutableStateOf(false) }
+    // Two-screen mode: a second, independent player so two channels run side by side.
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val secondManager = remember { TvPlayerManager(appContext) }
+    var dualChannel by remember { mutableStateOf<MediaItem?>(null) }
+    var dualPicker by remember { mutableStateOf(false) }
+    var dualFailed by remember { mutableStateOf(false) }
+    var playerSurfaceView by remember { mutableStateOf<android.view.View?>(null) }
+    var shotMessage by remember { mutableStateOf<String?>(null) }
+    val dualError by secondManager.error.collectAsState()
+    LaunchedEffect(dualError) { if (!dualError.isNullOrBlank()) dualFailed = true }
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { secondManager.stop() }
+            runCatching { secondManager.release() }
+        }
+    }
     // Holding OK opens the small options panel, as his reference banner says.
     var showOptions by remember { mutableStateOf(false) }
     LaunchedEffect(item.streamUrl, showOptions) {
@@ -320,25 +339,55 @@ fun VideoPlayerScreen(
                 }
             }
     ) {
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = playerManager.player
-                    useController = false
-                    keepScreenOn = true
-                    resizeMode = resizeModes[resizeModeIdx].first
-                    // The player must never take focus or swallow D-pad keys: the screen around it
-                    // owns the remote.
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        if (dualChannel != null) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    PlayerSurface(playerManager.player, resizeModes[resizeModeIdx].first) {
+                        playerSurfaceView = it
+                    }
                 }
-            },
-            update = { view ->
-                view.resizeMode = resizeModes[resizeModeIdx].first
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    PlayerSurface(secondManager.player, resizeModes[resizeModeIdx].first) { }
+                    if (dualFailed) {
+                        // The second stream can be refused by the subscription's connection limit
+                        // or by the box's decoder; say so plainly and let him pick another.
+                        GlassSurface(
+                            shape = RoundedCornerShape(18.dp),
+                            strong = true,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = strings.twoScreensFailed,
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    GlassPillButton(
+                                        label = strings.twoScreensPick,
+                                        onClick = { dualFailed = false; dualPicker = true; showChannelList = true; showOptions = false }
+                                    )
+                                    GlassPillButton(
+                                        label = strings.turnOff,
+                                        onClick = { dualChannel = null; dualFailed = false; runCatching { secondManager.stop() } }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            PlayerSurface(playerManager.player, resizeModes[resizeModeIdx].first) {
+                playerSurfaceView = it
+            }
+        }
 
         if (showChannelList && item.type == MediaType.LIVE) {
             // Channel list inside fullscreen, so zapping never leaves the player.
@@ -367,8 +416,16 @@ fun VideoPlayerScreen(
                                 label = if (channel.channelNumber > 0) "${channel.channelNumber}  ${channel.title}" else channel.title,
                                 isCurrent = isCurrent,
                                 onClick = {
-                                    showChannelList = false
-                                    if (!isCurrent) onSwitchChannel(channel)
+                                    if (dualPicker) {
+                                        dualPicker = false
+                                        showChannelList = false
+                                        dualFailed = false
+                                        dualChannel = channel
+                                        runCatching { secondManager.playVideo(channel.streamUrl, live = true) }
+                                    } else {
+                                        showChannelList = false
+                                        if (!isCurrent) onSwitchChannel(channel)
+                                    }
                                 }
                             )
                         }
@@ -459,6 +516,38 @@ fun VideoPlayerScreen(
                                 onClick = { onToggleFavorite(item.id) }
                             )
 
+                            if (item.type == MediaType.LIVE) {
+                                GlassPillButton(
+                                    label = if (dualChannel == null) strings.twoScreens else strings.turnOff,
+                                    onClick = {
+                                        if (dualChannel == null) {
+                                            dualPicker = true
+                                            dualFailed = false
+                                            showChannelList = true
+                                            showOptions = false
+                                        } else {
+                                            dualChannel = null
+                                            dualFailed = false
+                                            runCatching { secondManager.stop() }
+                                        }
+                                    }
+                                )
+                            }
+                            GlassPillButton(
+                                label = strings.screenshot,
+                                onClick = {
+                                    val act = appContext as? android.app.Activity
+                                    val anchorView = playerSurfaceView
+                                    if (act != null && anchorView != null) {
+                                        Screenshot.capture(act.window, anchorView) { path ->
+                                            shotMessage = if (path != null) "${strings.shotSaved}: $path" else strings.shotFailed
+                                        }
+                                    } else {
+                                        shotMessage = strings.shotFailed
+                                    }
+                                }
+                            )
+
                             Text(strings.quality, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 qualityCaps.forEachIndexed { index, cap ->
@@ -535,6 +624,14 @@ fun VideoPlayerScreen(
                         showOsd = true
                     }
                 )
+                shotMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = LiquidPalette.EmeraldLive,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
             }
         }
     }
@@ -800,3 +897,32 @@ private fun formatClock(ms: Long): String {
 
 /** Video height caps for the options menu; 0 is Auto (no cap). */
 private val qualityCaps = listOf(0, 1080, 720, 480)
+
+/** One player surface. Used once normally, twice in two-screen mode. */
+@Composable
+private fun PlayerSurface(
+    player: androidx.media3.exoplayer.ExoPlayer,
+    resizeMode: Int,
+    onView: (android.view.View) -> Unit
+) {
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                this.player = player
+                useController = false
+                keepScreenOn = true
+                this.resizeMode = resizeMode
+                // The player must never take focus or swallow D-pad keys: the screen around it
+                // owns the remote.
+                isFocusable = false
+                isFocusableInTouchMode = false
+                descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            }.also(onView)
+        },
+        update = { view ->
+            view.player = player
+            view.resizeMode = resizeMode
+        },
+        modifier = Modifier.fillMaxSize()
+    )
+}

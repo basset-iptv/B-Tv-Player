@@ -75,6 +75,7 @@ fun HomeScreen(
     favorites: Set<String> = emptySet(),
     onPlayChannel: (MediaItem) -> Unit = {},
     onPlayMovie: (MediaItem) -> Unit = {},
+    onOpenFavorites: () -> Unit = {},
     homeSectionOrder: List<HomeSection> = HomeSection.defaultOrder,
     hiddenHomeSections: List<HomeSection> = emptyList()
 ) {
@@ -193,68 +194,44 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Favourite channels: the same starred channels Live TV shows, right where
-                        // he asked for them (the match card that used to sit here is gone).
+                        // Favourites tile: same size and layout as the YouTube tile, star centred,
+                        // no channel names. It opens Live TV on the Favorites category.
                         GlassFocusCard(
-                            onClick = { onNavigate(MainTab.LIVE) },
+                            onClick = { onOpenFavorites() },
                             shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.width(228.dp)
+                            modifier = Modifier.width(150.dp).height(96.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0x33FFC53D)),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         Icons.Rounded.Star,
                                         contentDescription = null,
                                         tint = LiquidPalette.GoldAccent,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = strings.favorites,
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
-                                if (favoriteChannels.isEmpty()) {
-                                    Text(
-                                        text = strings.favoritesEmptyHint,
-                                        color = LiquidPalette.TextSecondary,
-                                        fontSize = 10.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                } else {
-                                    favoriteChannels.take(3).forEach { ch ->
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Text(
-                                                text = if (ch.channelNumber > 0) ch.channelNumber.toString() else "•",
-                                                color = LiquidPalette.TextMuted,
-                                                fontSize = 10.sp
-                                            )
-                                            Text(
-                                                text = ch.title,
-                                                color = Color.White,
-                                                fontSize = 11.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = strings.favorites,
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
 
-                        // YouTube slot. The YouTube section itself is the next round of work; until
-                        // then this opens the YouTube app on the box rather than being a dead tile.
+                        // YouTube tile, identical shape, icon centred. The YouTube section itself
+                        // is the next round; until then it opens the YouTube app on the box.
                         val ctx = LocalContext.current
                         GlassFocusCard(
                             onClick = {
@@ -268,11 +245,11 @@ fun HomeScreen(
                                 }
                             },
                             shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.width(150.dp)
+                            modifier = Modifier.width(150.dp).height(96.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
@@ -289,21 +266,17 @@ fun HomeScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
+                                Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = strings.youtubeSlot,
                                     color = Color.White,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text(
-                                    text = strings.comingSoon,
-                                    color = LiquidPalette.TextMuted,
-                                    fontSize = 9.sp
-                                )
                             }
                         }
                     }
-}   // inner Row: text block + featured card
+                    }   // outer Row: text block + favourites/YouTube tiles
                 }       // hero Column
             }
         }
@@ -615,7 +588,7 @@ private fun MatchTickerPill(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         highlighted = match.status == MatchStatus.LIVE,
-        modifier = Modifier.width(196.dp)
+        modifier = Modifier.width(212.dp)
     ) {
         Column(
             modifier = Modifier
@@ -631,7 +604,7 @@ private fun MatchTickerPill(
                 Text(
                     text = strings.matchLeagueName(match),
                     color = LiquidPalette.TextSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 8.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -655,14 +628,15 @@ private fun MatchTickerPill(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TeamBadge(name = match.homeTeam, badge = match.homeBadge, size = 18)
+                TeamBadge(name = match.homeTeam, badge = match.homeBadge, size = 15)
                 Text(
-                    text = match.homeTeam,
+                    text = shortTeamName(match.homeTeam),
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
@@ -672,24 +646,24 @@ private fun MatchTickerPill(
                         "VS"
                     },
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(Color(0x2BFFFFFF))
-                        .padding(horizontal = 9.dp, vertical = 2.dp)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
                 )
                 Text(
-                    text = match.awayTeam,
+                    text = shortTeamName(match.awayTeam),
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
-                TeamBadge(name = match.awayTeam, badge = match.awayBadge, size = 18)
+                TeamBadge(name = match.awayTeam, badge = match.awayBadge, size = 15)
             }
         }
     }
@@ -772,5 +746,23 @@ private fun QuickGlassTile(
                 )
             }
         }
+    }
+}
+
+/**
+ * Short but still recognisable team label for the small ticker pills, so a long club name is
+ * abbreviated on purpose ("Crystal P.") instead of being cut mid-word by the layout.
+ */
+private fun shortTeamName(name: String): String {
+    val clean = name.replace(Regex("\\s+(FC|AFC|SC|CF)$"), "").trim()
+    if (clean.length <= 12) return clean
+    val words = clean.split(" ").filter { it.isNotBlank() }
+    return when {
+        words.size >= 2 -> {
+            val last = words.last()
+            val candidate = "${words.first()} ${last.first()}."
+            if (candidate.length <= 12) candidate else words.first().take(10) + "."
+        }
+        else -> clean.take(10) + "."
     }
 }

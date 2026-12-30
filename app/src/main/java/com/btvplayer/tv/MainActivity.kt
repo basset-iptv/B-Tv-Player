@@ -217,6 +217,9 @@ private fun BTvAppRoot() {
     var directoryStations by remember { mutableStateOf(radioRepo.builtInEgyptianStations()) }
 
     var currentTab by remember { mutableStateOf(MainTab.HOME) }
+    // Set by the Favorites tile on Home so Live TV opens on the Favorites category.
+    var liveCategoryRequest by remember { mutableStateOf<String?>(null) }
+    var liveCategoryRequestId by remember { mutableStateOf(0) }
     var showSetup by remember { mutableStateOf(false) }
     var syncingPlaylist by remember { mutableStateOf(false) }
     var setupError by remember { mutableStateOf<String?>(null) }
@@ -705,6 +708,11 @@ private fun BTvAppRoot() {
                                 watchHistory = watchHistory,
                                 liveMatches = matches,
                                 onNavigate = { currentTab = it },
+                                onOpenFavorites = {
+                                    liveCategoryRequest = strings.favorites
+                                    liveCategoryRequestId += 1
+                                    currentTab = MainTab.LIVE
+                                },
                                 onOpenSetup = { showSetup = true },
                                 onLoadDemo = ::loadDemo,
                                 onResumeItem = { hist ->
@@ -739,6 +747,8 @@ private fun BTvAppRoot() {
                                 allCategories = catalog.liveCategories,
                                 playerManager = playerManager,
                                 favorites = favorites,
+                                initialCategory = liveCategoryRequest,
+                                categoryRequestId = liveCategoryRequestId,
                                 onToggleFavorite = { id ->
                                     favorites = if (favorites.contains(id)) favorites - id else favorites + id
                                     store.saveFavorites(favorites)

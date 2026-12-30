@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,7 +66,9 @@ fun LiveTvScreen(
     favorites: Set<String>,
     onToggleFavorite: (String) -> Unit,
     onPlayFullscreen: (MediaItem, List<MediaItem>) -> Unit,
-    onOpenSetup: () -> Unit
+    onOpenSetup: () -> Unit,
+    initialCategory: String? = null,
+    categoryRequestId: Int = 0
 ) {
     if (channels.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -100,6 +103,11 @@ fun LiveTvScreen(
         listOf(strings.all, strings.favorites) + fromCatalog
     }
     var selectedCategory by remember { mutableStateOf(strings.all) }
+    // A category the app was opened on (the Favorites tile on Home). The id changes on every
+    // request so tapping the tile twice in a row lands on Favorites both times.
+    LaunchedEffect(categoryRequestId, initialCategory) {
+        if (initialCategory != null) selectedCategory = initialCategory
+    }
     var search by remember { mutableStateOf("") }
 
     val filtered = remember(channels, selectedCategory, search, favorites, categoryParts) {

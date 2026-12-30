@@ -119,7 +119,14 @@ data class AppStrings(
     val qualityAuto: String,
     val favoritesEmptyHint: String,
     val youtubeSlot: String,
-    val comingSoon: String
+    val comingSoon: String,
+    val twoScreens: String,
+    val twoScreensPick: String,
+    val twoScreensFailed: String,
+    val screenshot: String,
+    val shotSaved: String,
+    val shotFailed: String,
+    val turnOff: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -249,7 +256,14 @@ private val ArabicStrings = AppStrings(
     qualityAuto = "تلقائي",
     favoritesEmptyHint = "دوس ستار على أي قناة وهتلاقيها هنا",
     youtubeSlot = "يوتيوب",
-    comingSoon = "قريباً"
+    comingSoon = "قريباً",
+    twoScreens = "شاشتين",
+    twoScreensPick = "اختار القناة التانية",
+    twoScreensFailed = "القناة التانية مش شغالة",
+    screenshot = "لقطة شاشة",
+    shotSaved = "الصورة اتحفظت",
+    shotFailed = "مش قادر آخد الصورة من القناة دي",
+    turnOff = "اقفلها"
 )
 
 private val EnglishStrings = AppStrings(
@@ -379,7 +393,14 @@ private val EnglishStrings = AppStrings(
     qualityAuto = "Auto",
     favoritesEmptyHint = "Star any channel and it lands here",
     youtubeSlot = "YouTube",
-    comingSoon = "Soon"
+    comingSoon = "Soon",
+    twoScreens = "Two screens",
+    twoScreensPick = "Pick the second channel",
+    twoScreensFailed = "The second channel will not play",
+    screenshot = "Screenshot",
+    shotSaved = "Saved",
+    shotFailed = "Cannot capture this channel",
+    turnOff = "Turn off"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
