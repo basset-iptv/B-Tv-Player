@@ -75,6 +75,7 @@ fun HomeScreen(
     favorites: Set<String> = emptySet(),
     onPlayChannel: (MediaItem) -> Unit = {},
     onPlayMovie: (MediaItem) -> Unit = {},
+    onOpenFavorites: () -> Unit = {},
     homeSectionOrder: List<HomeSection> = HomeSection.defaultOrder,
     hiddenHomeSections: List<HomeSection> = emptyList()
 ) {
@@ -193,68 +194,44 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Favourite channels: the same starred channels Live TV shows, right where
-                        // he asked for them (the match card that used to sit here is gone).
+                        // Favourites tile: same size and layout as the YouTube tile, star centred,
+                        // no channel names. It opens Live TV on the Favorites category.
                         GlassFocusCard(
-                            onClick = { onNavigate(MainTab.LIVE) },
+                            onClick = { onOpenFavorites() },
                             shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.width(228.dp)
+                            modifier = Modifier.width(150.dp).height(96.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0x33FFC53D)),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         Icons.Rounded.Star,
                                         contentDescription = null,
                                         tint = LiquidPalette.GoldAccent,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = strings.favorites,
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
-                                if (favoriteChannels.isEmpty()) {
-                                    Text(
-                                        text = strings.favoritesEmptyHint,
-                                        color = LiquidPalette.TextSecondary,
-                                        fontSize = 10.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                } else {
-                                    favoriteChannels.take(3).forEach { ch ->
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Text(
-                                                text = if (ch.channelNumber > 0) ch.channelNumber.toString() else "•",
-                                                color = LiquidPalette.TextMuted,
-                                                fontSize = 10.sp
-                                            )
-                                            Text(
-                                                text = ch.title,
-                                                color = Color.White,
-                                                fontSize = 11.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = strings.favorites,
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
 
-                        // YouTube slot. The YouTube section itself is the next round of work; until
-                        // then this opens the YouTube app on the box rather than being a dead tile.
+                        // YouTube tile, identical shape, icon centred. The YouTube section itself
+                        // is the next round; until then it opens the YouTube app on the box.
                         val ctx = LocalContext.current
                         GlassFocusCard(
                             onClick = {
@@ -268,11 +245,11 @@ fun HomeScreen(
                                 }
                             },
                             shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.width(150.dp)
+                            modifier = Modifier.width(150.dp).height(96.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
@@ -289,21 +266,16 @@ fun HomeScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
+                                Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = strings.youtubeSlot,
                                     color = Color.White,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text(
-                                    text = strings.comingSoon,
-                                    color = LiquidPalette.TextMuted,
-                                    fontSize = 9.sp
-                                )
                             }
                         }
                     }
-}   // inner Row: text block + featured card
                 }       // hero Column
             }
         }
