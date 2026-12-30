@@ -223,10 +223,11 @@ data class AppSettings(
 enum class HomeSection(val labelAr: String, val labelEn: String) {
     HERO("البطاقة الرئيسية", "Hero card"),
     QUICK("الوصول السريع", "Quick access"),
+    TONIGHT("سهرة اليوم", "Tonight"),
     CONTINUE("متابعة المشاهدة", "Continue watching");
 
     companion object {
-        val defaultOrder: List<HomeSection> = listOf(HERO, QUICK, CONTINUE)
+        val defaultOrder: List<HomeSection> = listOf(HERO, QUICK, TONIGHT, CONTINUE)
     }
 }
 
