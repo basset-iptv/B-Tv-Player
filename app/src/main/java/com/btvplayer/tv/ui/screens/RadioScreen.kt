@@ -169,24 +169,24 @@ fun RadioScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.25f), Color.Transparent)))
-                            .padding(22.dp),
+                            .padding(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(126.dp)
-                                    .clip(RoundedCornerShape(30.dp))
+                                    .size(100.dp)
+                                    .clip(RoundedCornerShape(26.dp))
                                     .background(Brush.linearGradient(listOf(accent, Color(0xFF1E1B4B))))
                                     .border(1.5.dp, Color(0x55FFFFFF), RoundedCornerShape(30.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Rounded.Radio, contentDescription = null, tint = Color.White, modifier = Modifier.size(48.dp))
+                                    Icon(Icons.Rounded.Radio, contentDescription = null, tint = Color.White, modifier = Modifier.size(38.dp))
                                     Text(currentStation.frequency, color = Color(0xDDFFFFFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -227,10 +227,10 @@ fun RadioScreen(
                                     onPlayStation(prev)
                                 },
                                 shape = CircleShape,
-                                modifier = Modifier.size(46.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = Color.White)
+                                    Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                 }
                             }
                             GlassFocusCard(
@@ -240,7 +240,7 @@ fun RadioScreen(
                                 },
                                 shape = CircleShape,
                                 highlighted = true,
-                                modifier = Modifier.size(58.dp)
+                                modifier = Modifier.size(50.dp)
                             ) {
                                 Box(
                                     Modifier
@@ -252,7 +252,7 @@ fun RadioScreen(
                                         imageVector = if (isPlaying && activeUrl == currentStation.streamUrl) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = null,
                                         tint = Color(0xFF0F172A),
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier.size(26.dp)
                                     )
                                 }
                             }
@@ -262,10 +262,10 @@ fun RadioScreen(
                                     onPlayStation(next)
                                 },
                                 shape = CircleShape,
-                                modifier = Modifier.size(46.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color.White)
+                                    Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -281,7 +281,7 @@ fun RadioScreen(
 
             // Station Tiles Grid
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
