@@ -62,6 +62,7 @@ import com.btvplayer.tv.player.TvPlayerManager
 import com.btvplayer.tv.ui.components.DataUsagePopup
 import com.btvplayer.tv.ui.components.DynamicIslandOverlay
 import com.btvplayer.tv.ui.components.BootStartHelpPopup
+import com.btvplayer.tv.ui.components.SportsDayPickerPopup
 import com.btvplayer.tv.ui.components.VoiceSearchHint
 import com.btvplayer.tv.ui.components.WeatherPopup
 import com.btvplayer.tv.ui.components.rememberVoiceSearchLauncher
@@ -130,6 +131,7 @@ private fun BTvAppRoot() {
     var showWeatherPopup by remember { mutableStateOf(false) }
     var showVoiceHint by remember { mutableStateOf(false) }
     var showBootHelp by remember { mutableStateOf(false) }
+    var showSportsDayPicker by remember { mutableStateOf(false) }
     var dataUsage by remember { mutableStateOf(DataUsageInfo(0L, 0L, "")) }
     var speedResult by remember { mutableStateOf<SpeedTestResult?>(null) }
     var speedRunning by remember { mutableStateOf(false) }
@@ -219,6 +221,7 @@ private fun BTvAppRoot() {
             showWeatherPopup = false
             showVoiceHint = false
             showBootHelp = false
+            showSportsDayPicker = false
         }
     }
 
@@ -645,6 +648,7 @@ private fun BTvAppRoot() {
                                 loading = sportsLoading,
                                 dayOffset = sportsDayOffset,
                                 onDayChange = { sportsDayOffset = it },
+                                onOpenDayPicker = { showSportsDayPicker = true },
                                 language = settings.language,
                                 onSelectLeague = {
                                     selectedLeague = it
@@ -843,6 +847,15 @@ private fun BTvAppRoot() {
 
             if (showVoiceHint) {
                 VoiceSearchHint(language = settings.language, onClose = { showVoiceHint = false })
+            }
+
+            if (showSportsDayPicker) {
+                SportsDayPickerPopup(
+                    language = settings.language,
+                    selectedOffset = sportsDayOffset,
+                    onSelect = { sportsDayOffset = it },
+                    onClose = { showSportsDayPicker = false }
+                )
             }
 
             if (showBootHelp) {
