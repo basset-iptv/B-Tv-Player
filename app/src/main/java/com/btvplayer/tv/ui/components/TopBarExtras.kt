@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -144,25 +146,38 @@ fun GlassSheet(
             },
         contentAlignment = Alignment.Center
     ) {
+        // Every popup is the same fixed size and the body scrolls inside it, so the three sheets
+        // look like one family and none of them is a tall mostly-empty card.
         GlassSurface(
             shape = RoundedCornerShape(30.dp),
             strong = true,
-            modifier = Modifier.width(760.dp)
+            modifier = Modifier
+                .width(700.dp)
+                .height(392.dp)
         ) {
-            Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
                     GlassPillButton(
                         label = "✕",
                         onClick = onClose,
                         modifier = Modifier.focusRequester(firstControl)
                     )
                 }
-                content()
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    content()
+                }
             }
         }
     }

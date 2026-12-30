@@ -10,6 +10,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.btvplayer.tv.data.BufferPreset
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,6 +114,75 @@ class TvPlayerManager(context: Context) {
             }
         })
         return built
+    }
+
+    /** One audio or subtitle track the stream actually carries. */
+    data class TrackChoice(
+        val key: String,
+        val label: String,
+        val isText: Boolean,
+        val groupIndex: Int,
+        val trackIndex: Int
+    )
+
+    /**
+     * The tracks the current stream really has. Nothing is invented here: an empty list means the
+     * stream offers no choice, and the picker stays hidden rather than showing dead buttons.
+     */
+    fun trackChoices(isText: Boolean): List<TrackChoice> {
+        val p = player
+        val wantType = if (isText) C.TRACK_TYPE_TEXT else C.TRACK_TYPE_AUDIO
+        val out = mutableListOf<TrackChoice>()
+        p.currentTracks.groups.forEachIndexed { groupIndex, group ->
+            if (group.type == wantType && group.isSupported) {
+                for (trackIndex in 0 until group.length) {
+                    val format = group.getTrackFormat(trackIndex)
+                    val label = format.label?.takeIf { it.isNotBlank() }
+                        ?: format.language?.takeIf { it.isNotBlank() }?.uppercase()
+                        ?: if (isText) "Subtitle ${out.size + 1}" else "Audio ${out.size + 1}"
+                    val selected = group.isTrackSelected(trackIndex)
+                    out.add(
+                        TrackChoice(
+                            key = "${groupIndex}_${trackIndex}",
+                            label = if (selected) "● $label" else label,
+                            isText = isText,
+                            groupIndex = groupIndex,
+                            trackIndex = trackIndex
+                        )
+                    )
+                }
+            }
+        }
+        return out
+    }
+
+    /**
+     * Caps the video rendition the player may pick. 0 means no cap (Auto). This only limits the
+     * renditions the stream already carries; it never invents a quality the stream does not have.
+     */
+    fun setMaxVideoHeight(height: Int) {
+        val p = player
+        val maxH = if (height <= 0) Int.MAX_VALUE else height
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setMaxVideoSize(Int.MAX_VALUE, maxH)
+            .build()
+    }
+
+    fun selectTrack(choice: TrackChoice) {
+        val p = player
+        val groups = p.currentTracks.groups
+        val group = groups.getOrNull(choice.groupIndex) ?: return
+        val params = p.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, choice.trackIndex))
+        if (choice.isText) params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+        p.trackSelectionParameters = params.build()
+    }
+
+    fun disableSubtitles() {
+        val p = player
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            .build()
     }
 
     fun playVideo(url: String, startPositionMs: Long = 0L, live: Boolean = false) {

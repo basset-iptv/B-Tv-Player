@@ -6,6 +6,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.ui.layout.ContentScale
@@ -31,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -110,6 +114,26 @@ fun VideoPlayerScreen(
         }
     }
     var resolutionText by remember { mutableStateOf("") }
+    // VOD progress: the real position and duration the player reports, never a guessed timeline.
+    var positionMs by remember { mutableStateOf(0L) }
+    var durationMs by remember { mutableStateOf(0L) }
+    LaunchedEffect(item.streamUrl, item.type) {
+        if (item.type == MediaType.LIVE) {
+            positionMs = 0L
+            durationMs = 0L
+        } else {
+            while (true) {
+                positionMs = runCatching { playerManager.player.currentPosition }.getOrDefault(0L)
+                durationMs = runCatching { playerManager.player.duration }.getOrDefault(0L)
+                delay(500L)
+            }
+        }
+    }
+    // Track lists for the options panel; empty when the stream offers no choice.
+    var audioChoices by remember { mutableStateOf<List<TvPlayerManager.TrackChoice>>(emptyList()) }
+    var textChoices by remember { mutableStateOf<List<TvPlayerManager.TrackChoice>>(emptyList()) }
+    // Quality caps: only caps on what the stream carries, never a promised rendition.
+    var qualityIdx by remember { mutableStateOf(0) }
     LaunchedEffect(item.streamUrl) {
         while (true) {
             val format = runCatching { playerManager.player.videoFormat }.getOrNull()
@@ -167,6 +191,15 @@ fun VideoPlayerScreen(
     var showChannelList by remember { mutableStateOf(false) }
     // Holding OK opens the small options panel, as his reference banner says.
     var showOptions by remember { mutableStateOf(false) }
+    LaunchedEffect(item.streamUrl, showOptions) {
+        while (true) {
+            if (showOptions) {
+                audioChoices = runCatching { playerManager.trackChoices(false) }.getOrDefault(emptyList())
+                textChoices = runCatching { playerManager.trackChoices(true) }.getOrDefault(emptyList())
+            }
+            delay(1_500L)
+        }
+    }
     val channelListFocus = remember { FocusRequester() }
 
     // The list has to own the D-pad while it is open, otherwise up/down would keep zapping the
@@ -260,6 +293,11 @@ fun VideoPlayerScreen(
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {
                         if (showChannelList) {
                             showChannelList = false
+                        } else if (showOptions) {
+                            showOptions = false
+                        } else if (!showOsd) {
+                            showOsd = true
+                            showOptions = true
                         } else if (item.type != MediaType.LIVE) {
                             playerManager.player.seekTo(playerManager.player.currentPosition + 15_000L)
                         }
@@ -392,11 +430,14 @@ fun VideoPlayerScreen(
                     GlassSurface(
                         shape = RoundedCornerShape(22.dp),
                         strong = true,
-                        modifier = Modifier.width(320.dp)
+                        modifier = Modifier.width(340.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier
+                                .padding(14.dp)
+                                .heightIn(max = 420.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = strings.optionsTitle,
@@ -404,13 +445,8 @@ fun VideoPlayerScreen(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                text = "${strings.aspectFit}: ${resizeModes[resizeModeIdx].second}",
-                                color = LiquidPalette.TextSecondary,
-                                fontSize = 12.sp
-                            )
                             if (resolutionText.isNotBlank()) {
-                                Text(resolutionText, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
+                                Text(resolutionText, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
                             }
                             GlassPillButton(
                                 label = resizeModes[resizeModeIdx].second,
@@ -422,6 +458,44 @@ fun VideoPlayerScreen(
                                 icon = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                                 onClick = { onToggleFavorite(item.id) }
                             )
+
+                            Text(strings.quality, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                qualityCaps.forEachIndexed { index, cap ->
+                                    GlassPillButton(
+                                        label = if (cap == 0) strings.qualityAuto else "${cap}p",
+                                        icon = if (qualityIdx == index) Icons.Rounded.Check else null,
+                                        onClick = {
+                                            qualityIdx = index
+                                            runCatching { playerManager.setMaxVideoHeight(cap) }
+                                        }
+                                    )
+                                }
+                            }
+
+                            // Only shown when the stream really carries more than one option.
+                            if (audioChoices.size > 1) {
+                                Text(strings.audioTrack, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
+                                audioChoices.forEach { choice ->
+                                    GlassPillButton(
+                                        label = choice.label,
+                                        onClick = { runCatching { playerManager.selectTrack(choice) } }
+                                    )
+                                }
+                            }
+                            if (textChoices.isNotEmpty()) {
+                                Text(strings.subtitleTrack, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
+                                textChoices.forEach { choice ->
+                                    GlassPillButton(
+                                        label = choice.label,
+                                        onClick = { runCatching { playerManager.selectTrack(choice) } }
+                                    )
+                                }
+                                GlassPillButton(
+                                    label = strings.subtitlesOff,
+                                    onClick = { runCatching { playerManager.disableSubtitles() } }
+                                )
+                            }
                         }
                     }
                 }
@@ -436,6 +510,8 @@ fun VideoPlayerScreen(
                     hasNeighbours = item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0,
                     clockText = clockText,
                     resolutionText = resolutionText,
+                    positionMs = positionMs,
+                    durationMs = durationMs,
                     onBack = onBack,
                     onPrev = {
                         if (currentIdx >= 0 && channelQueue.isNotEmpty()) {
@@ -479,6 +555,8 @@ private fun PlayerInfoBanner(
     hasNeighbours: Boolean,
     clockText: String,
     resolutionText: String,
+    positionMs: Long,
+    durationMs: Long,
     onBack: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -487,8 +565,22 @@ private fun PlayerInfoBanner(
     onToggleFavorite: () -> Unit,
     onRestart: () -> Unit
 ) {
-    GlassSurface(shape = RoundedCornerShape(22.dp), strong = false, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+    // A bit smaller than full width and genuinely see-through: a dark tint keeps white text
+    // readable over bright video without the solid glass fill covering the picture.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 34.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0x33000000))
+                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(20.dp))
+        ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -572,6 +664,43 @@ private fun PlayerInfoBanner(
                 }
             }
 
+            // VOD progress: real position and duration from the player, with the percentage.
+            if (durationMs > 0L) {
+                Spacer(Modifier.height(8.dp))
+                val ratio = (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = formatClock(positionMs),
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 10.sp
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x33FFFFFF))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(ratio)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(LiquidPalette.EmeraldLive)
+                        )
+                    }
+                    Text(
+                        text = "${formatClock(durationMs)}  ·  ${(ratio * 100).toInt()}%",
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 10.sp
+                    )
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
 
             Row(
@@ -604,6 +733,7 @@ private fun PlayerInfoBanner(
                     onClick = onToggleFavorite
                 )
             }
+        }
         }
     }
 }
@@ -658,3 +788,15 @@ private fun ChannelListRow(
         )
     }
 }
+
+/** mm:ss (or h:mm:ss for long films) for the progress row. */
+private fun formatClock(ms: Long): String {
+    val total = (ms / 1000L).coerceAtLeast(0L)
+    val h = total / 3600L
+    val m = (total % 3600L) / 60L
+    val sec = total % 60L
+    return if (h > 0L) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+}
+
+/** Video height caps for the options menu; 0 is Auto (no cap). */
+private val qualityCaps = listOf(0, 1080, 720, 480)

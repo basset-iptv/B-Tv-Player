@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -187,107 +189,121 @@ fun HomeScreen(
                         }
                     }
 
-                    if (featuredMatch == null) {
-                        Spacer(Modifier.width(20.dp))
-                        // Nothing picked and nothing playing: say where the ticker comes from, so the
-                        // empty spot does not just look like a missing feature.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Favourite channels: the same starred channels Live TV shows, right where
+                        // he asked for them (the match card that used to sit here is gone).
                         GlassFocusCard(
-                            onClick = { onNavigate(MainTab.SPORTS) },
-                            shape = RoundedCornerShape(22.dp),
-                            modifier = Modifier.width(260.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SportsSoccer,
-                                    contentDescription = null,
-                                    tint = LiquidPalette.GoldAccent,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = strings.tickerHint,
-                                    color = Color.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    } else if (featuredMatch != null) {
-                        Spacer(Modifier.width(20.dp))
-                        GlassFocusCard(
-                            onClick = { onNavigate(MainTab.SPORTS) },
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.width(220.dp)
+                            onClick = { onNavigate(MainTab.LIVE) },
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.width(228.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(
-                                        text = strings.matchLeagueName(featuredMatch),
-                                        color = LiquidPalette.TextSecondary,
-                                        fontSize = 11.sp
+                                    Icon(
+                                        Icons.Rounded.Star,
+                                        contentDescription = null,
+                                        tint = LiquidPalette.GoldAccent,
+                                        modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        text = if (featuredMatch.status == MatchStatus.LIVE) {
-                                            "● ${strings.liveBadge} ${featuredMatch.minuteLabel}"
-                                        } else featuredMatch.displayTime,
-                                        color = if (featuredMatch.status == MatchStatus.LIVE) LiquidPalette.EmeraldLive else LiquidPalette.GoldAccent,
-                                        fontSize = 11.sp,
+                                        text = strings.favorites,
+                                        color = Color.White,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                if (favoriteChannels.isEmpty()) {
                                     Text(
-                                        text = featuredMatch.homeTeam,
-                                        color = Color.White,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
+                                        text = strings.favoritesEmptyHint,
+                                        color = LiquidPalette.TextSecondary,
+                                        fontSize = 10.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    Text(
-                                        text = if (featuredMatch.homeScore != null && featuredMatch.awayScore != null) {
-                                            "${featuredMatch.homeScore} - ${featuredMatch.awayScore}"
-                                        } else "VS",
-                                        color = Color.White,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(Color(0x2BFFFFFF))
-                                            .padding(horizontal = 10.dp, vertical = 3.dp)
-                                    )
-                                    Text(
-                                        text = featuredMatch.awayTeam,
-                                        color = Color.White,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.End
-                                    )
+                                } else {
+                                    favoriteChannels.take(3).forEach { ch ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = if (ch.channelNumber > 0) ch.channelNumber.toString() else "•",
+                                                color = LiquidPalette.TextMuted,
+                                                fontSize = 10.sp
+                                            )
+                                            Text(
+                                                text = ch.title,
+                                                color = Color.White,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
+
+                        // YouTube slot. The YouTube section itself is the next round of work; until
+                        // then this opens the YouTube app on the box rather than being a dead tile.
+                        val ctx = LocalContext.current
+                        GlassFocusCard(
+                            onClick = {
+                                runCatching {
+                                    ctx.startActivity(
+                                        android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("https://www.youtube.com")
+                                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.width(150.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color(0xFFE53935)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.PlayArrow,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = strings.youtubeSlot,
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = strings.comingSoon,
+                                    color = LiquidPalette.TextMuted,
+                                    fontSize = 9.sp
+                                )
+                            }
+                        }
                     }
-                    }   // inner Row: text block + featured card
+}   // inner Row: text block + featured card
                 }       // hero Column
             }
         }
@@ -602,8 +618,10 @@ private fun MatchTickerPill(
         modifier = Modifier.width(196.dp)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.Center
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
