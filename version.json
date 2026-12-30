@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "1.6.3",
+  "versionCode": 14,
+  "versionName": "1.6.4",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٦.٣: اختيار أي يوم في الرياضة — دوس على التاريخ وهتفتح نافذة زجاجية تختار منها أي يوم من شهر فات لشهر جاي، مع أسهم لليوم اللي قبله واللي بعده. والقنوات المباشرة: ضغطة بتشغل القناة في المشغل المصغر، وضغطة تانية عليها بتفتحها ملء الشاشة.",
-  "changelogEn": "1.6.3: pick any day in Sports - press the date and a glass popup opens where you choose any day from a month back to a month ahead, with arrows for the day before and after. Live TV: one press plays the channel in the mini player, a second press on the same channel opens it fullscreen."
+  "changelogAr": "تحديث ١.٦.٤: البحث الصوتي بشكل جديد — شاشة زجاجية من تصميمنا بدل نافذة جوجل، فيها أعمدة بتتحرك مع صوتك. بتطلب إذن المايك مرة واحدة، ولغة الاستماع بتبع لغة البرنامج. ولو الجهاز مفيهوش خدمة صوت، بيستخدم بحث النظام.",
+  "changelogEn": "1.6.4: a new voice search experience - our own glass listening screen with bars that move with your voice instead of the Google dialog. It asks for the microphone once, listens in the app language, and falls back to the system search only when the box has no speech service."
 }
