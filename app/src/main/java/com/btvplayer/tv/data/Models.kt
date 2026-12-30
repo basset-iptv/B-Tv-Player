@@ -169,7 +169,12 @@ data class AppSettings(
     val hiddenHomeSections: List<HomeSection> = emptyList(),
     val bufferPreset: BufferPreset = BufferPreset.MEDIUM,
     // v1.6.0 additions
-    val theme: ThemeKey = ThemeKey.default
+    val theme: ThemeKey = ThemeKey.default,
+    // v1.6.1 additions: which match events notify
+    val notifyKickoff: Boolean = true,
+    val notifyGoal: Boolean = true,
+    val notifyPenalty: Boolean = true,
+    val notifyFullTime: Boolean = true
 )
 
 /** Blocks on the home screen that the user can show, hide and reorder from Settings. */
