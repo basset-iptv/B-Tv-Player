@@ -132,6 +132,20 @@ fun VideoPlayerScreen(
     // TEMPORARY: a small on-screen line that names the key the box actually sends, which handler saw
     // it and whether the channel list toggled. One photo of it settles the left arrow for good.
     var keyLog by remember { mutableStateOf("keys: waiting") }
+    val channelListFocus = remember { FocusRequester() }
+
+    // The list has to own the D-pad while it is open, otherwise up/down would keep zapping the
+    // channel behind it. Focus is requested on every open, after the list has been laid out.
+    LaunchedEffect(showChannelList) {
+        if (showChannelList) {
+            delay(80)
+            runCatching { channelListFocus.requestFocus() }
+        } else {
+            // Closing the list hands the remote back to the player, so zapping and Back work again.
+            delay(40)
+            runCatching { focusRequester.requestFocus() }
+        }
+    }
     fun logKey(source: String, keyCode: Int, action: Int) {
         val actionName = when (action) {
             android.view.KeyEvent.ACTION_DOWN -> "DOWN"
@@ -168,6 +182,19 @@ fun VideoPlayerScreen(
             .onPreviewKeyEvent { event ->
                 if (event.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
                 logKey("COMPOSE", event.nativeKeyEvent.keyCode, event.nativeKeyEvent.action)
+                if (showChannelList) {
+                    when (event.nativeKeyEvent.keyCode) {
+                        KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            showChannelList = false
+                            return@onPreviewKeyEvent true
+                        }
+                        // Up, down, centre and enter stay with the focused list so he can move and
+                        // pick a channel without leaving the player.
+                        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> return@onPreviewKeyEvent false
+                        else -> Unit
+                    }
+                }
                 when (event.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                         if (!showOsd) showOsd = true else playerManager.togglePlayPause()
@@ -223,9 +250,31 @@ fun VideoPlayerScreen(
                 }
             }
     ) {
-        // TEMPORARY diagnostic line (top-left). Removed once the left arrow is confirmed on the box.
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    player = playerManager.player
+                    useController = false
+                    keepScreenOn = true
+                    resizeMode = resizeModes[resizeModeIdx].first
+                    // The player must never take focus or swallow D-pad keys: the screen around it
+                    // owns the remote.
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                }
+            },
+            update = { view ->
+                view.resizeMode = resizeModes[resizeModeIdx].first
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // TEMPORARY diagnostic line (top-left). It is drawn AFTER the player view on purpose: an
+        // AndroidView paints over anything declared before it, which is why the channel list never
+        // showed even when the state toggled. Removed once the left arrow is confirmed on the box.
         Text(
-            text = keyLog,
+            text = "v${com.btvplayer.tv.BuildConfig.VERSION_NAME} PLAYER:${item.type} | $keyLog",
             color = Color(0xCCFFFFFF),
             fontSize = 11.sp,
             modifier = Modifier
@@ -246,6 +295,8 @@ fun VideoPlayerScreen(
                     .padding(start = 18.dp)
                     .width(360.dp)
                     .fillMaxHeight(0.82f)
+                    .focusRequester(channelListFocus)
+                    .focusable()
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -272,25 +323,6 @@ fun VideoPlayerScreen(
             }
         }
 
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    player = playerManager.player
-                    useController = false
-                    keepScreenOn = true
-                    resizeMode = resizeModes[resizeModeIdx].first
-                    // The player must never take focus or swallow D-pad keys: the screen around it
-                    // owns the remote.
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                }
-            },
-            update = { view ->
-                view.resizeMode = resizeModes[resizeModeIdx].first
-            },
-            modifier = Modifier.fillMaxSize()
-        )
 
         if (isBuffering) {
             CircularProgressIndicator(
