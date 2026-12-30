@@ -3,6 +3,7 @@ package com.btvplayer.tv.ui.components
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +94,17 @@ fun GlassSheet(
     onClose: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    // Every sheet takes the D-pad focus as soon as it opens, so the remote acts on the sheet and
+    // never on the screen behind it.
+    val sheetFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(60)
+        runCatching { sheetFocus.requestFocus() }
+    }
+
+    // Back closes the sheet and nothing else: it can never fall through and close the app.
+    BackHandler(enabled = true) { onClose() }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -100,7 +115,10 @@ fun GlassSheet(
         GlassSurface(
             shape = RoundedCornerShape(30.dp),
             strong = true,
-            modifier = Modifier.width(760.dp)
+            modifier = Modifier
+                .width(760.dp)
+                .focusRequester(sheetFocus)
+                .focusable()
         ) {
             Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
