@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "1.5.1",
+  "versionCode": 10,
+  "versionName": "1.6.0",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٥.١: أقسام الشاشة الرئيسية وإعدادات التشغيل (الجودة والبافر) بقت في أول صفحة الإعدادات، تحت كارت التحديث مباشرة، عشان توصلها بسهولة بالريموت.",
-  "changelogEn": "1.5.1: the home screen sections and the playback settings (quality and buffer) now sit at the top of Settings, right under the update card, so they are easy to reach with the remote."
+  "changelogAr": "تحديث ١.٦.٠: نظام ثيمات كامل — آي أو إس، ويندوز ١١، أوبونتو، أبل تي في، وسينمائي أسود. الثيم بيغيّر الخلفية وكل الكروت وألوان التمييز في البرنامج كله، وتختاره من الإعدادات.",
+  "changelogEn": "1.6.0: a full theme system - iOS, Windows 11, Ubuntu, Apple TV and cinematic black. The theme restyles the backdrop, every card and the accent colours across the app, and you pick it in Settings."
 }
