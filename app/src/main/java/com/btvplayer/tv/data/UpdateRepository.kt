@@ -9,6 +9,7 @@ import androidx.core.content.FileProvider
 import com.btvplayer.tv.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -29,9 +30,16 @@ class UpdateRepository(private val context: Context) {
             if (clean.isBlank() || clean.contains("USERNAME/")) {
                 return@runCatching null
             }
+            // raw.githubusercontent.com answers with max-age=300, so a plain request can hand back
+            // the previous version.json for up to five minutes after a release. The cache buster
+            // and the no-cache headers make every check ask the origin instead.
+            val separator = if (clean.contains("?")) "&" else "?"
             val req = Request.Builder()
-                .url(clean)
+                .url(clean + separator + "t=" + System.currentTimeMillis())
                 .header("User-Agent", "B-Tv-Player/${BuildConfig.VERSION_NAME}")
+                .header("Cache-Control", "no-cache")
+                .header("Pragma", "no-cache")
+                .cacheControl(CacheControl.FORCE_NETWORK)
                 .build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
