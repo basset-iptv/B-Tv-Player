@@ -65,7 +65,7 @@ fun VodScreen(
     onToggleFavorite: (String) -> Unit,
     onPlayMovie: (MediaItem) -> Unit,
     onLoadSeriesEpisodes: suspend (String) -> List<SeriesEpisode>,
-    onPlayEpisode: (MediaItem, SeriesEpisode) -> Unit,
+    onPlayEpisode: (MediaItem, SeriesEpisode, List<SeriesEpisode>) -> Unit,
     onOpenSetup: () -> Unit
 ) {
     if (items.isEmpty()) {
@@ -96,7 +96,7 @@ fun VodScreen(
             onToggleFavorite = { onToggleFavorite(seriesSel.id) },
             onBack = { activeSeries = null },
             onLoadEpisodes = onLoadSeriesEpisodes,
-            onPlayEpisode = { ep -> onPlayEpisode(seriesSel, ep) }
+            onPlayEpisode = { ep, eps -> onPlayEpisode(seriesSel, ep, eps) }
         )
         return
     }
@@ -227,7 +227,7 @@ private fun SeriesDetailView(
     onToggleFavorite: () -> Unit,
     onBack: () -> Unit,
     onLoadEpisodes: suspend (String) -> List<SeriesEpisode>,
-    onPlayEpisode: (SeriesEpisode) -> Unit
+    onPlayEpisode: (SeriesEpisode, List<SeriesEpisode>) -> Unit
 ) {
     var episodes by remember(series.id) { mutableStateOf<List<SeriesEpisode>>(emptyList()) }
     var loading by remember(series.id) { mutableStateOf(true) }
@@ -313,7 +313,7 @@ private fun SeriesDetailView(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(seasonEps, key = { it.id }) { ep ->
                     GlassFocusCard(
-                        onClick = { onPlayEpisode(ep) },
+                        onClick = { onPlayEpisode(ep, seasonEps) },
                         shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
