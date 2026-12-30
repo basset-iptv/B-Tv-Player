@@ -38,7 +38,14 @@ jobs:
           BTV_STORE_PASSWORD: ${{ secrets.BTV_STORE_PASSWORD }}
           BTV_KEY_ALIAS: ${{ secrets.BTV_KEY_ALIAS }}
           BTV_KEY_PASSWORD: ${{ secrets.BTV_KEY_PASSWORD }}
-        run: gradle assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleRelease --stacktrace 2>&1 | tee build.log || {
+            echo "=================== COMPILE ERRORS ==================="
+            grep -E "^e: |error:|Unresolved reference|Type mismatch|None of the following|expecting" build.log | head -60
+            echo "====================================================="
+            exit 1
+          }
 
       - name: Build Debug APK (fallback build, same as before)
         env:
