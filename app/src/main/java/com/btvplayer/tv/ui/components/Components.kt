@@ -291,6 +291,7 @@ fun GlassTextField(
     onValueChange: (String) -> Unit,
     placeholder: String = "",
     isPassword: Boolean = false,
+    readOnly: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -322,6 +323,9 @@ fun GlassTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
+                // Read-only until he presses OK: moving the D-pad onto the field must not pop the
+                // keyboard over the channel list.
+                readOnly = readOnly,
                 textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
                 cursorBrush = SolidColor(Color.White),
                 visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
