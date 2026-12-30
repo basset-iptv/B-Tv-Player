@@ -193,6 +193,104 @@ fun SettingsScreen(
             }
         }
 
+        // Home screen and playback controls, right at the top so they are easy to find
+        item {
+            Text(
+                text = if (settings.language == AppLanguage.AR) "الشاشة الرئيسية" else "Home screen",
+                color = LiquidPalette.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+        }
+
+        item {
+            GlassSurface(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    val order = if (settings.homeSectionOrder.isEmpty()) HomeSection.defaultOrder else settings.homeSectionOrder
+                    order.forEachIndexed { index, section ->
+                        if (index > 0) HorizontalDivider(color = Color(0x1CFFFFFF))
+                        HomeSectionRow(
+                            label = if (settings.language == AppLanguage.AR) section.labelAr else section.labelEn,
+                            visible = !settings.hiddenHomeSections.contains(section),
+                            canMoveUp = index > 0,
+                            canMoveDown = index < order.size - 1,
+                            onToggle = {
+                                val hidden = settings.hiddenHomeSections
+                                onUpdateSettings(
+                                    settings.copy(
+                                        hiddenHomeSections = if (hidden.contains(section)) hidden - section else hidden + section
+                                    )
+                                )
+                            },
+                            onMoveUp = { onUpdateSettings(settings.copy(homeSectionOrder = moveSection(order, index, -1))) },
+                            onMoveDown = { onUpdateSettings(settings.copy(homeSectionOrder = moveSection(order, index, 1))) }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = if (settings.language == AppLanguage.AR) "التشغيل" else "Playback",
+                color = LiquidPalette.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+        }
+
+        item {
+            GlassSurface(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = if (settings.language == AppLanguage.AR) "الجودة الافتراضية" else "Default quality",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        VideoQuality.values().forEach { q ->
+                            GlassPillButton(
+                                label = if (settings.language == AppLanguage.AR) q.labelAr else q.labelEn,
+                                primary = settings.videoQuality == q,
+                                onClick = { onUpdateSettings(settings.copy(videoQuality = q)) }
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = Color(0x1CFFFFFF))
+                    Text(
+                        text = if (settings.language == AppLanguage.AR) "حجم البافر" else "Buffer size",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BufferPreset.values().forEach { preset ->
+                            GlassPillButton(
+                                label = if (settings.language == AppLanguage.AR) preset.labelAr else preset.labelEn,
+                                primary = settings.bufferPreset == preset,
+                                onClick = { onUpdateSettings(settings.copy(bufferPreset = preset)) }
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (settings.language == AppLanguage.AR) {
+                            "البافر الأكبر يقلل التقطيع على النت الضعيف، والأصغر يبدأ أسرع."
+                        } else {
+                            "A bigger buffer smooths a weak connection, a smaller one starts faster."
+                        },
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+
         // Grouped iOS 27 Toggles
         item {
             Row(
@@ -359,102 +457,7 @@ fun SettingsScreen(
                 }
             }
         }
-        item {
-            Text(
-                text = if (settings.language == AppLanguage.AR) "الشاشة الرئيسية" else "Home screen",
-                color = LiquidPalette.TextSecondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 6.dp)
-            )
-        }
 
-        item {
-            GlassSurface(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    val order = if (settings.homeSectionOrder.isEmpty()) HomeSection.defaultOrder else settings.homeSectionOrder
-                    order.forEachIndexed { index, section ->
-                        if (index > 0) HorizontalDivider(color = Color(0x1CFFFFFF))
-                        HomeSectionRow(
-                            label = if (settings.language == AppLanguage.AR) section.labelAr else section.labelEn,
-                            visible = !settings.hiddenHomeSections.contains(section),
-                            canMoveUp = index > 0,
-                            canMoveDown = index < order.size - 1,
-                            onToggle = {
-                                val hidden = settings.hiddenHomeSections
-                                onUpdateSettings(
-                                    settings.copy(
-                                        hiddenHomeSections = if (hidden.contains(section)) hidden - section else hidden + section
-                                    )
-                                )
-                            },
-                            onMoveUp = { onUpdateSettings(settings.copy(homeSectionOrder = moveSection(order, index, -1))) },
-                            onMoveDown = { onUpdateSettings(settings.copy(homeSectionOrder = moveSection(order, index, 1))) }
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            Text(
-                text = if (settings.language == AppLanguage.AR) "التشغيل" else "Playback",
-                color = LiquidPalette.TextSecondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 6.dp)
-            )
-        }
-
-        item {
-            GlassSurface(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = if (settings.language == AppLanguage.AR) "الجودة الافتراضية" else "Default quality",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        VideoQuality.values().forEach { q ->
-                            GlassPillButton(
-                                label = if (settings.language == AppLanguage.AR) q.labelAr else q.labelEn,
-                                primary = settings.videoQuality == q,
-                                onClick = { onUpdateSettings(settings.copy(videoQuality = q)) }
-                            )
-                        }
-                    }
-                    HorizontalDivider(color = Color(0x1CFFFFFF))
-                    Text(
-                        text = if (settings.language == AppLanguage.AR) "حجم البافر" else "Buffer size",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BufferPreset.values().forEach { preset ->
-                            GlassPillButton(
-                                label = if (settings.language == AppLanguage.AR) preset.labelAr else preset.labelEn,
-                                primary = settings.bufferPreset == preset,
-                                onClick = { onUpdateSettings(settings.copy(bufferPreset = preset)) }
-                            )
-                        }
-                    }
-                    Text(
-                        text = if (settings.language == AppLanguage.AR) {
-                            "البافر الأكبر يقلل التقطيع على النت الضعيف، والأصغر يبدأ أسرع."
-                        } else {
-                            "A bigger buffer smooths a weak connection, a smaller one starts faster."
-                        },
-                        color = LiquidPalette.TextSecondary,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-        }
     }
 }
 

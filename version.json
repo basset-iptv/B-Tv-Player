@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "1.5.0",
+  "versionCode": 9,
+  "versionName": "1.5.1",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "تحديث ١.٥.٠: تنقل بالأيام في قسم الرياضة (أمس / اليوم / غدًا) مع عرض التاريخ. اختيار أقسام الشاشة الرئيسية وإظهارها وترتيبها. إعدادات تشغيل للجودة الافتراضية وحجم البافر. وزرار فتح التطبيق مع الجهاز بقى يوديك على إعدادات التشغيل التلقائي في الجهاز ويقولك تسمح بإيه.",
-  "changelogEn": "1.5.0: day navigation in Sports (yesterday / today / tomorrow) with the date shown. Choose, hide and reorder the home screen sections. Playback settings for the default quality and buffer size. The open-on-device-start toggle now takes you to the box's own autostart settings and tells you what to allow."
+  "changelogAr": "تحديث ١.٥.١: أقسام الشاشة الرئيسية وإعدادات التشغيل (الجودة والبافر) بقت في أول صفحة الإعدادات، تحت كارت التحديث مباشرة، عشان توصلها بسهولة بالريموت.",
+  "changelogEn": "1.5.1: the home screen sections and the playback settings (quality and buffer) now sit at the top of Settings, right under the update card, so they are easy to reach with the remote."
 }
