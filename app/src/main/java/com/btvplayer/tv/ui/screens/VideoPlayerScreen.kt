@@ -210,6 +210,9 @@ fun VideoPlayerScreen(
     }
     // Holding OK opens the small options panel, as his reference banner says.
     var showOptions by remember { mutableStateOf(false) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val bannerFocus = remember { FocusRequester() }
+    var bannerFocused by remember { mutableStateOf(false) }
     LaunchedEffect(item.streamUrl, showOptions) {
         while (true) {
             if (showOptions) {
@@ -273,6 +276,10 @@ fun VideoPlayerScreen(
                 }
                 when (event.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        if (showOptions) {
+                            // OK activates the focused row in the strip.
+                            return@onPreviewKeyEvent false
+                        }
                         if (event.nativeKeyEvent.repeatCount >= 2) {
                             // Held down: the options panel, not a pause.
                             showOptions = !showOptions
@@ -285,31 +292,48 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                        if (showOptions) {
+                            // The strip owns the D-pad while it is open, so up/down walk its rows.
+                            return@onPreviewKeyEvent false
+                        }
                         if (item.type == MediaType.LIVE) {
                             if (channelQueue.size > 1 && currentIdx >= 0) {
                                 onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size])
                             }
-                        } else if (!showOptions) {
-                            // Movies and series: UP opens the options strip so left and right stay
-                            // free for seeking.
-                            showOsd = true
+                        } else if (!showOptions && !showOsd) {
+                            // Movies and series: UP opens the options strip only while the bottom
+                            // bar is hidden, so the bar's buttons stay reachable when it shows.
                             showOptions = true
+                            showOsd = true
                         }
                         showOsd = true
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                        if (showOptions) {
+                            return@onPreviewKeyEvent false
+                        }
                         if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
                             onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size])
+                        } else if (item.type != MediaType.LIVE && !showOptions) {
+                            // Movies and series: down puts the remote on the bottom bar so its
+                            // buttons (play, restart, fit, favourite) can actually be used.
+                            showOsd = true
+                            bannerFocused = true
+                            runCatching { bannerFocus.requestFocus() }
                         }
                         showOsd = true
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        if (item.type == MediaType.LIVE) {
-                            // Same toggle as the Activity router. Whichever of the two sees the key
-                            // first opens the list, and the other one never runs for that press.
-                            showChannelList = !showChannelList
+                        if (showOptions) {
+                            showOptions = false
+                        } else if (item.type == MediaType.LIVE) {
+                            if (showChannelList) {
+                                showChannelList = false
+                            } else if (!showOsd) {
+                                showChannelList = true
+                            }
                         } else {
                             val step = 15_000L * (1 + event.nativeKeyEvent.repeatCount / 3)
                             playerManager.player.seekTo(
@@ -323,9 +347,14 @@ fun VideoPlayerScreen(
                         if (showChannelList) {
                             showChannelList = false
                         } else if (item.type == MediaType.LIVE) {
-                            // Live: RIGHT opens the options strip at once, even over the banner.
-                            showOsd = true
-                            showOptions = !showOptions
+                            // Live: the side panels open only while the banner is hidden, so they
+                            // can never land on top of it.
+                            if (showOptions) {
+                                showOptions = false
+                            } else if (!showOsd) {
+                                showOptions = true
+                                showOsd = true
+                            }
                         } else {
                             // Movies and series: RIGHT seeks, and holding it accelerates.
                             val step = 15_000L * (1 + event.nativeKeyEvent.repeatCount / 3)
@@ -338,7 +367,10 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_BACK -> {
-                        if (showOptions) {
+                        if (bannerFocused) {
+                            bannerFocused = false
+                            focusManager.clearFocus()
+                        } else if (showOptions) {
                             showOptions = false
                         } else if (showChannelList) {
                             showChannelList = false
@@ -507,11 +539,15 @@ fun VideoPlayerScreen(
                     isPlaying = isPlaying,
                     isFavorite = isFavorite,
                     aspectLabel = resizeModes[resizeModeIdx].second,
-                    hasNeighbours = item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0,
+                    // Live channels and series episodes both get previous/next: the queue is
+                    // whichever list the item was opened from.
+                    hasNeighbours = channelQueue.size > 1 && currentIdx >= 0,
                     clockText = clockText,
                     resolutionText = resolutionText,
                     positionMs = positionMs,
                     durationMs = durationMs,
+                    showOptions = showOptions,
+                    focusRequester = bannerFocus,
                     onBack = onBack,
                     onPrev = {
                         if (currentIdx >= 0 && channelQueue.isNotEmpty()) {
@@ -611,6 +647,8 @@ private fun PlayerInfoBanner(
     resolutionText: String,
     positionMs: Long,
     durationMs: Long,
+    showOptions: Boolean,
+    focusRequester: FocusRequester,
     onBack: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -624,7 +662,7 @@ private fun PlayerInfoBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 40.dp),
+            .padding(start = 40.dp, end = if (showOptions) 214.dp else 40.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -689,7 +727,8 @@ private fun PlayerInfoBanner(
                         label = "",
                         icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         primary = true,
-                        onClick = onTogglePlay
+                        onClick = onTogglePlay,
+                        modifier = Modifier.focusRequester(focusRequester)
                     )
                     if (hasNeighbours) {
                         GlassPillButton(label = "", icon = Icons.Rounded.SkipNext, onClick = onNext)
