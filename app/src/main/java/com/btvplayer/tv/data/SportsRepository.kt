@@ -123,7 +123,7 @@ class SportsRepository {
                             // England check is an exact match so "Premier League 2" and the lower
                             // divisions do not leak into the Premier League list.
                             val key = when {
-                                country == "Egypt" && comp.contains("Premier League", ignoreCase = true) -> LeagueKey.EGYPT
+                                country == "Egypt" && (comp.contains("Premier League", ignoreCase = true) || comp.equals("Cup", ignoreCase = true)) -> LeagueKey.EGYPT
                                 country == "England" && comp.equals("Premier League", ignoreCase = true) -> LeagueKey.EPL
                                 country == "Spain" && comp.equals("LaLiga", ignoreCase = true) -> LeagueKey.LALIGA
                                 country == "Italy" && comp.equals("Serie A", ignoreCase = true) -> LeagueKey.SERIE_A
