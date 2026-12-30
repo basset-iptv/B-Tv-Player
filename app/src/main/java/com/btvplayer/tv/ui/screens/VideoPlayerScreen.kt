@@ -6,6 +6,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -95,6 +99,28 @@ fun VideoPlayerScreen(
     var showOsd by remember { mutableStateOf(true) }
     var lastBackMs by remember { mutableStateOf(0L) }
     var resizeModeIdx by remember { mutableIntStateOf(0) }
+    // The banner shows the wall clock and, when the player knows it, the stream resolution.
+    var clockText by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
+        while (true) {
+            clockText = fmt.format(java.util.Date())
+            delay(20_000L)
+        }
+    }
+    var resolutionText by remember { mutableStateOf("") }
+    LaunchedEffect(item.streamUrl) {
+        while (true) {
+            val format = runCatching { playerManager.player.videoFormat }.getOrNull()
+            if (format != null && format.width > 0) {
+                val h = format.height
+                val label = if (h >= 2000) "4K" else "${h}p"
+                val fps = format.frameRate.takeIf { it > 0f }?.let { " · ${it.toInt()}fps" }.orEmpty()
+                resolutionText = label + fps
+            }
+            delay(3_000L)
+        }
+    }
     val resizeModes = listOf(
         AspectRatioFrameLayout.RESIZE_MODE_FIT to strings.aspectFit,
         AspectRatioFrameLayout.RESIZE_MODE_FILL to strings.aspectFill,
@@ -134,6 +160,8 @@ fun VideoPlayerScreen(
     val currentIdx = channelQueue.indexOfFirst { it.id == item.id }
     // Channel list inside fullscreen: the left arrow opens it instead of dropping back to Live TV.
     var showChannelList by remember { mutableStateOf(false) }
+    // Holding OK opens the small options panel, as his reference banner says.
+    var showOptions by remember { mutableStateOf(false) }
     val channelListFocus = remember { FocusRequester() }
 
     // The list has to own the D-pad while it is open, otherwise up/down would keep zapping the
@@ -188,7 +216,15 @@ fun VideoPlayerScreen(
                 }
                 when (event.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-                        if (!showOsd) showOsd = true else playerManager.togglePlayPause()
+                        if (event.nativeKeyEvent.repeatCount >= 2) {
+                            // Held down: the options panel, not a pause.
+                            showOptions = !showOptions
+                            showOsd = true
+                        } else if (!showOsd) {
+                            showOsd = true
+                        } else {
+                            playerManager.togglePlayPause()
+                        }
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
@@ -321,7 +357,7 @@ fun VideoPlayerScreen(
             }
         }
 
-        // Liquid Glass Floating OSD Overlay
+        // Liquid Glass Floating OSD: the live banner he asked for, in our own glass style.
         AnimatedVisibility(
             visible = showOsd,
             enter = fadeIn(),
@@ -336,7 +372,7 @@ fun VideoPlayerScreen(
                             listOf(Color(0x99000000), Color.Transparent, Color.Transparent, Color(0xCC000000))
                         )
                     )
-                    .padding(28.dp),
+                    .padding(horizontal = 28.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -345,55 +381,224 @@ fun VideoPlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     GlassPillButton(label = strings.back, icon = Icons.Rounded.ArrowBack, onClick = onBack)
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(item.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(item.category, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
-                    }
+                    Text(item.category, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
                 }
 
-                Spacer(Modifier.size(1.dp))
-
-                GlassSurface(shape = RoundedCornerShape(28.dp), strong = true, modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                if (showOptions) {
+                    GlassSurface(
+                        shape = RoundedCornerShape(22.dp),
+                        strong = true,
+                        modifier = Modifier.width(320.dp)
                     ) {
-                        if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = strings.optionsTitle,
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${strings.aspectFit}: ${resizeModes[resizeModeIdx].second}",
+                                color = LiquidPalette.TextSecondary,
+                                fontSize = 12.sp
+                            )
+                            if (resolutionText.isNotBlank()) {
+                                Text(resolutionText, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
+                            }
                             GlassPillButton(
-                                label = "",
-                                icon = Icons.Rounded.SkipPrevious,
-                                onClick = { onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size]) }
+                                label = resizeModes[resizeModeIdx].second,
+                                icon = Icons.Rounded.AspectRatio,
+                                onClick = { resizeModeIdx = (resizeModeIdx + 1) % resizeModes.size }
+                            )
+                            GlassPillButton(
+                                label = strings.favorites,
+                                icon = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                onClick = { onToggleFavorite(item.id) }
                             )
                         }
-                        GlassPillButton(
-                            label = if (isPlaying) strings.pause else strings.play,
-                            primary = true,
-                            icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            onClick = { playerManager.togglePlayPause() }
-                        )
-                        if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
-                            GlassPillButton(
-                                label = "",
-                                icon = Icons.Rounded.SkipNext,
-                                onClick = { onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size]) }
-                            )
+                    }
+                }
+
+                PlayerInfoBanner(
+                    strings = strings,
+                    item = item,
+                    isLive = item.type == MediaType.LIVE,
+                    isPlaying = isPlaying,
+                    isFavorite = isFavorite,
+                    aspectLabel = resizeModes[resizeModeIdx].second,
+                    hasNeighbours = item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0,
+                    clockText = clockText,
+                    resolutionText = resolutionText,
+                    onBack = onBack,
+                    onPrev = {
+                        if (currentIdx >= 0 && channelQueue.isNotEmpty()) {
+                            onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size])
                         }
-                        Spacer(Modifier.weight(1f))
-                        GlassPillButton(
-                            label = resizeModes[resizeModeIdx].second,
-                            icon = Icons.Rounded.AspectRatio,
-                            onClick = { resizeModeIdx = (resizeModeIdx + 1) % resizeModes.size }
+                    },
+                    onNext = {
+                        if (currentIdx >= 0 && channelQueue.isNotEmpty()) {
+                            onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size])
+                        }
+                    },
+                    onTogglePlay = { playerManager.togglePlayPause() },
+                    onCycleAspect = { resizeModeIdx = (resizeModeIdx + 1) % resizeModes.size },
+                    onToggleFavorite = { onToggleFavorite(item.id) },
+                    onRestart = {
+                        if (item.type == MediaType.LIVE) {
+                            playerManager.playVideo(item.streamUrl, startPositionMs = 0L)
+                        } else {
+                            playerManager.player.seekTo(0L)
+                        }
+                        showOsd = true
+                    }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The player info banner: channel badge and number, the current programme with what comes next,
+ * the quick actions on the right, the wall clock and the stream resolution when the player knows it.
+ */
+@Composable
+private fun PlayerInfoBanner(
+    strings: AppStrings,
+    item: MediaItem,
+    isLive: Boolean,
+    isPlaying: Boolean,
+    isFavorite: Boolean,
+    aspectLabel: String,
+    hasNeighbours: Boolean,
+    clockText: String,
+    resolutionText: String,
+    onBack: () -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onCycleAspect: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onRestart: () -> Unit
+) {
+    GlassSurface(shape = RoundedCornerShape(26.dp), strong = true, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(58.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0x33FFFFFF)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (item.logoUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = item.logoUrl,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(52.dp)
                         )
-                        GlassPillButton(
-                            label = strings.favorites,
-                            icon = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                            onClick = { onToggleFavorite(item.id) }
+                    } else {
+                        Text(
+                            text = item.title.take(2).uppercase(),
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (item.channelNumber > 0) "${item.channelNumber}  ${item.title}" else item.title,
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (isLive) {
+                            Text(
+                                text = strings.liveBadge,
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(LiquidPalette.EmeraldLive)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = item.nowPlaying.ifBlank { item.category },
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (item.nextPlaying.isNotBlank()) {
+                        Text(
+                            text = "${strings.nextProgramme} · ${item.nextPlaying}",
+                            color = LiquidPalette.TextSecondary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(clockText, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    if (resolutionText.isNotBlank()) {
+                        Text(resolutionText, color = LiquidPalette.TextSecondary, fontSize = 11.sp)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (hasNeighbours) {
+                    GlassPillButton(label = "", icon = Icons.Rounded.SkipPrevious, onClick = onPrev)
+                }
+                GlassPillButton(
+                    label = if (isPlaying) strings.pause else strings.play,
+                    primary = true,
+                    icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    onClick = onTogglePlay
+                )
+                if (hasNeighbours) {
+                    GlassPillButton(label = "", icon = Icons.Rounded.SkipNext, onClick = onNext)
+                }
+                GlassPillButton(label = "", icon = Icons.Rounded.Refresh, onClick = onRestart)
+                Spacer(Modifier.weight(1f))
+                GlassPillButton(
+                    label = aspectLabel,
+                    icon = Icons.Rounded.AspectRatio,
+                    onClick = onCycleAspect
+                )
+                GlassPillButton(
+                    label = "",
+                    icon = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    onClick = onToggleFavorite
+                )
             }
         }
     }

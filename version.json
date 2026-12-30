@@ -1,8 +1,8 @@
 {
-  "versionCode": 21,
-  "versionName": "1.7.6",
+  "versionCode": 22,
+  "versionName": "1.7.7",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "103e86c0da2ea79650810951f5fde50e8ad67f332b25ebd103485e88e894536a",
-  "changelogAr": "تحديث ١.٧.٦: الرئيسية بقت أذكى. البطاقة الرئيسية فيها شريط ماتشاتك اللي اخترتها أو ظبطت عليها تنبيه، بنتائج مباشرة أو ميعاد المباراة، وبتتحرك يمين وشمال. وخانة الرياضة القديمة بقت خانة قنواتك المفضلة، وجنبها مكان فاضي لتايل يوتيوب في التحديث الجاي. وضفنا صف «سهرة اليوم» بأعلى الأفلام تقييمًا من بيانات الاشتراك نفسه. وبطاقات الماتشات بقت بالشكل اللي بعتّه. والمساعد الصوتي بقى ينفّذ أوامر: افتح القنوات، شغّل قناة باسمها، كمّل آخر حاجة، أو وقّف. والمشاهدة بتتعلم عاداتك فترتّب «كمّل مشاهدة» حسب اللي بتفتحه في نفس الوقت من اليوم. وصورة داخل صورة لو خرجت من التطبيق وهو شغال، ووضع ليلي تلقائي بعد ٨ بالليل.",
-  "changelogEn": "1.7.6: a smarter home. The hero card now carries your match ticker (the matches you picked or set reminders on) with live scores or kickoff times, scrolling sideways. The old sports box spot is now your favourite channels, with the YouTube tile slot reserved next to it. New 'Tonight' row with the best-rated films from your own playlist data. Match cards follow your reference layout. The voice assistant now executes commands: open a tab, play a channel by name, resume what you were watching, or stop. Continue-watching learns your habits and orders itself by what you open at this time of day. Picture-in-picture keeps the channel playing when you leave the app, and automatic night mode warms the screen after 8pm."
+  "sha256": "",
+  "changelogAr": "تحديث ١.٧.٧: شريط معلومات المشغل الجديد. تحت في ملء الشاشة بقى فيه لوجو القناة ورقمها واسمها، شارة LIVE، البرنامج الحالي واللي بعده، والساعة، ودقة الصورة لما المشغل يعرفها، وزرارات سريعة (تشغيل/إيقاف، القناة السابقة والتالية، إعادة، أبعاد الصورة، المفضلة). ولو دوست مطوّل على OK بتفتح لوحة الخيارات.",
+  "changelogEn": "1.7.7: the new player info banner. In fullscreen you now get the channel badge, number and name, a LIVE tag, the current programme and what is next, the wall clock, the stream resolution when the player knows it, and quick buttons (play/pause, previous and next channel, restart, aspect ratio, favourite). Holding OK opens the options panel."
 }
