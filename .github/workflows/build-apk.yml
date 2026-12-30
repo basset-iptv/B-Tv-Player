@@ -53,6 +53,15 @@ jobs:
           cp "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)" B-Tv-Player-debug.apk
           ls -l B-Tv-Player.apk B-Tv-Player-debug.apk
 
+      - name: Verify release APK (signature, contents)
+        run: |
+          BT="$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/* | tail -n 1)"
+          echo "build-tools: $BT"
+          "$BT/apksigner" verify --print-certs B-Tv-Player.apk | head -20
+          "$BT/aapt2" dump badging B-Tv-Player.apk | head -4
+          echo "--- entries: $(unzip -l B-Tv-Player.apk | wc -l)"
+          unzip -l B-Tv-Player.apk | grep -E "classes.*\.dex|res/|lib/" | head -20
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
