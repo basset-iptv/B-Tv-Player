@@ -115,12 +115,17 @@ class TvPlayerManager(context: Context) {
         return built
     }
 
-    fun playVideo(url: String, startPositionMs: Long = 0L) {
+    fun playVideo(url: String, startPositionMs: Long = 0L, live: Boolean = false) {
         val p = player
         _activeRadioUrl.value = null
         lastUrl = url
         lastStartMs = startPositionMs
         _error.value = null
+        if (live) {
+            // Zapping speed: a live channel does not need the deep VOD buffer, and waiting for it is
+            // what made switching feel slow. Small buffers start the picture almost immediately.
+            runCatching { p.setBufferDurationsMs(4_000, 8_000, 800, 1_500) }
+        }
         p.setMediaItem(ExoMediaItem.fromUri(url))
         p.prepare()
         if (startPositionMs > 0L) {
