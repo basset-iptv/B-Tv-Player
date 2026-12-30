@@ -1,8 +1,8 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4.0",
+  "versionCode": 6,
+  "versionName": "1.5.0",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
   "sha256": "",
-  "changelogAr": "شريط علوي جديد: البيانات (استهلاك، تصفير، قياس سرعة، توفير البيانات، جودة SD/HD/4K) والبحث الصوتي والطقس ومواقيت الصلاة. نتائج مباشرة حقيقية للدوري المصري وأبطال أوروبا. الراديو ٣ محطات في الصف. الإعدادات أنظف مع فتح التطبيق مع الجهاز. القنوات المباشرة أخف مع تحكم أسهل بالريموت.",
-  "changelogEn": "New top bar: data (usage, reset, speed test, data saver, SD/HD/4K quality), voice search, weather and prayer times. Real live scores for the Egyptian league and Champions League. Radio 3 stations per row. Tidier settings with launch-on-boot. Lighter Live TV rows with easier remote gestures."
+  "changelogAr": "تحديث ١.٥.٠: مسح الكاش بضغطة واحدة مع عرض حجمه، من غير ما يمس بيانات الدخول أو الاشتراك. اختيار أقسام الشاشة الرئيسية وإظهارها أو إخفاؤها وترتيبها. إعدادات تشغيل: الجودة الافتراضية وحجم البافر.",
+  "changelogEn": "1.5.0: one-tap cache clear that shows its size and never touches logins or subscription data. Choose, hide and reorder the home screen sections. Playback settings: default quality and buffer size."
 }
