@@ -80,6 +80,24 @@ class LocalStore(private val context: Context) {
         prefs.edit().putString("custom_radio_json", gson.toJson(list)).apply()
     }
 
+    /**
+     * What he actually watches and when, as counts per six-hour band ("2|item-id"). Continue-watching
+     * uses it to put the things he usually opens at this time of day first.
+     */
+    fun loadWatchHabits(): Map<String, Int> {
+        val raw = prefs.getString("watch_habits_json", null) ?: return emptyMap()
+        val type = object : TypeToken<Map<String, Int>>() {}.type
+        return runCatching { gson.fromJson<Map<String, Int>>(raw, type) }.getOrDefault(emptyMap())
+    }
+
+    fun recordWatch(itemId: String, band: Int) {
+        if (itemId.isBlank()) return
+        val habits = loadWatchHabits().toMutableMap()
+        val key = "$band|$itemId"
+        habits[key] = (habits[key] ?: 0) + 1
+        prefs.edit().putString("watch_habits_json", gson.toJson(habits)).apply()
+    }
+
     fun loadWatchHistory(): List<WatchProgress> {
         val raw = prefs.getString("watch_history_json", null) ?: return emptyList()
         val type = object : TypeToken<List<WatchProgress>>() {}.type

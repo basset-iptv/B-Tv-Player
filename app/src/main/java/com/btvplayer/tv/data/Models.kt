@@ -216,7 +216,9 @@ data class AppSettings(
     val notifyKickoff: Boolean = true,
     val notifyGoal: Boolean = true,
     val notifyPenalty: Boolean = true,
-    val notifyFullTime: Boolean = true
+    val notifyFullTime: Boolean = true,
+    // v1.7.6: warm dim layer after 8pm and before 6am
+    val autoNightMode: Boolean = false
 )
 
 /** Blocks on the home screen that the user can show, hide and reorder from Settings. */
