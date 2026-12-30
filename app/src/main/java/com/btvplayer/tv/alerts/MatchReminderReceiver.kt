@@ -29,7 +29,7 @@ class MatchReminderReceiver : BroadcastReceiver() {
         )
 
         val settings = LocalStore(context).loadSettings()
-        val channelId = "btv_match_reminders"
+        val channelId = "btv_match_reminders_v2"
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -37,7 +37,16 @@ class MatchReminderReceiver : BroadcastReceiver() {
                 channelId,
                 "Match Reminders",
                 NotificationManager.IMPORTANCE_HIGH
-            )
+            ).apply {
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                enableVibration(false)
+            }
             manager.createNotificationChannel(channel)
         }
 
@@ -50,6 +59,7 @@ class MatchReminderReceiver : BroadcastReceiver() {
 
         if (settings.reminderSoundEnabled) {
             builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+            builder.setDefaults(NotificationCompat.DEFAULT_SOUND)
         }
 
         runCatching {
