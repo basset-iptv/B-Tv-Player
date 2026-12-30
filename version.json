@@ -1,8 +1,8 @@
 {
-  "versionCode": 20,
-  "versionName": "1.7.5",
+  "versionCode": 21,
+  "versionName": "1.7.6",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "2d74ded4453761205419e313cc7e8302f260357514f5bd83a62f56638fbd9e83",
-  "changelogAr": "تحديث ١.٧.٥: سهم الشمال خلاص شغال — شكراً على الصورة. شلنا سطر التشخيص من الشاشة، وصلّحنا اسم القناة اللي كان مش بيتقري في القائمة المفتوحة (بقى واضح على أي خلفية وفي كل الثيمات). والتركيب بقى أضمن: بيكمّل لوحده بعد السماح بالتركيب، ولو الملف اتمسح بيقولك تنزّله تاني بدل ما الزرار يبان مش شغال.",
-  "changelogEn": "1.7.5: the left arrow is confirmed working. The diagnostic line is gone from the screen, and the channel name that was unreadable in the open list is fixed (clear on any background and in every theme). Installs are more reliable too: they continue by themselves after you allow installs, and if the downloaded file is gone the app tells you to download it again instead of the button looking dead."
+  "sha256": "",
+  "changelogAr": "تحديث ١.٧.٦: الرئيسية بقت أذكى. البطاقة الرئيسية فيها شريط ماتشاتك اللي اخترتها أو ظبطت عليها تنبيه، بنتائج مباشرة أو ميعاد المباراة، وبتتحرك يمين وشمال. وخانة الرياضة القديمة بقت خانة قنواتك المفضلة، وجنبها مكان فاضي لتايل يوتيوب في التحديث الجاي. وضفنا صف «سهرة اليوم» بأعلى الأفلام تقييمًا من بيانات الاشتراك نفسه. وبطاقات الماتشات بقت بالشكل اللي بعتّه. والمساعد الصوتي بقى ينفّذ أوامر: افتح القنوات، شغّل قناة باسمها، كمّل آخر حاجة، أو وقّف. والمشاهدة بتتعلم عاداتك فترتّب «كمّل مشاهدة» حسب اللي بتفتحه في نفس الوقت من اليوم. وصورة داخل صورة لو خرجت من التطبيق وهو شغال، ووضع ليلي تلقائي بعد ٨ بالليل.",
+  "changelogEn": "1.7.6: a smarter home. The hero card now carries your match ticker (the matches you picked or set reminders on) with live scores or kickoff times, scrolling sideways. The old sports box spot is now your favourite channels, with the YouTube tile slot reserved next to it. New 'Tonight' row with the best-rated films from your own playlist data. Match cards follow your reference layout. The voice assistant now executes commands: open a tab, play a channel by name, resume what you were watching, or stop. Continue-watching learns your habits and orders itself by what you open at this time of day. Picture-in-picture keeps the channel playing when you leave the app, and automatic night mode warms the screen after 8pm."
 }
