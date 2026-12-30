@@ -49,6 +49,7 @@ import com.btvplayer.tv.data.BufferPreset
 import com.btvplayer.tv.data.CacheManager
 import com.btvplayer.tv.data.HomeSection
 import com.btvplayer.tv.data.VideoQuality
+import com.btvplayer.tv.ui.theme.ThemeKey
 import com.btvplayer.tv.data.UpdateInfo
 import com.btvplayer.tv.ui.components.GlassPillButton
 import com.btvplayer.tv.ui.components.GlassTextField
@@ -283,6 +284,44 @@ fun SettingsScreen(
                             "البافر الأكبر يقلل التقطيع على النت الضعيف، والأصغر يبدأ أسرع."
                         } else {
                             "A bigger buffer smooths a weak connection, a smaller one starts faster."
+                        },
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = if (settings.language == AppLanguage.AR) "المظهر" else "Appearance",
+                color = LiquidPalette.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+        }
+
+        item {
+            GlassSurface(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemeKey.values().forEach { key ->
+                            GlassPillButton(
+                                label = if (settings.language == AppLanguage.AR) key.labelAr else key.labelEn,
+                                primary = settings.theme == key,
+                                onClick = { onUpdateSettings(settings.copy(theme = key)) }
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (settings.language == AppLanguage.AR) {
+                            "الثيم بيغيّر الخلفية وكل الكروت والألوان في البرنامج كله."
+                        } else {
+                            "The theme restyles the backdrop, every card and the accent colours across the app."
                         },
                         color = LiquidPalette.TextSecondary,
                         fontSize = 11.sp

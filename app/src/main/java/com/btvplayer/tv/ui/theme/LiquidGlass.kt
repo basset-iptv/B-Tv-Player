@@ -23,12 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
@@ -71,11 +73,26 @@ private val BTvColorScheme = darkColorScheme(
 )
 
 @Composable
-fun BTvTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = BTvColorScheme,
-        content = content
+fun BTvTheme(theme: ThemeKey = ThemeKey.default, content: @Composable () -> Unit) {
+    val colors = themeColors(theme)
+    val scheme = darkColorScheme(
+        primary = colors.accent,
+        onPrimary = Color(0xFF0F172A),
+        secondary = colors.accentAlt,
+        background = colors.backdropTop,
+        surface = colors.surface,
+        onBackground = colors.textPrimary,
+        onSurface = colors.textPrimary
     )
+    CompositionLocalProvider(
+        LocalThemeColors provides colors,
+        LocalThemeKey provides theme
+    ) {
+        MaterialTheme(
+            colorScheme = scheme,
+            content = content
+        )
+    }
 }
 
 /**
@@ -83,7 +100,13 @@ fun BTvTheme(content: @Composable () -> Unit) {
  */
 @Composable
 fun LiquidGlassBackdrop(content: @Composable BoxScope.() -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().background(LiquidPalette.DeepNight), content = content)
+    val colors = LocalThemeColors.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(colors.backdropTop, colors.backdropBottom))),
+        content = content
+    )
 }
 
 @Composable
@@ -93,11 +116,12 @@ fun GlassSurface(
     strong: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val colors = LocalThemeColors.current
     Box(
         modifier = modifier
             .clip(shape)
-            .background(if (strong) Color(0xFF1C2030) else Color(0xFF161A28))
-            .border(1.dp, Color(0x33FFFFFF), shape),
+            .background(if (strong) colors.surfaceStrong else colors.surface)
+            .border(1.dp, colors.rim, shape),
         content = content
     )
 }
@@ -120,19 +144,20 @@ fun GlassFocusCard(
         animationSpec = tween(80),
         label = "focusScale"
     )
+    val colors = LocalThemeColors.current
     val borderColor by animateColorAsState(
         targetValue = when {
-            focused -> LiquidPalette.GlassRimFocused
-            highlighted -> Color(0x88FFFFFF)
-            else -> Color(0x28FFFFFF)
+            focused -> colors.rimFocused
+            highlighted -> colors.rim
+            else -> colors.rim.copy(alpha = colors.rim.alpha * 0.8f)
         },
         animationSpec = tween(80),
         label = "focusBorder"
     )
     val bg = when {
-        focused -> Color(0xFF262C42)
-        highlighted -> Color(0xFF20263A)
-        else -> Color(0xFF161A28)
+        focused -> colors.surfaceFocused
+        highlighted -> colors.surfaceHighlighted
+        else -> colors.surface
     }
     val borderWidth: Dp = if (focused) 2.dp else 1.dp
 
@@ -157,7 +182,7 @@ fun IosToggleSwitch(
     modifier: Modifier = Modifier
 ) {
     val trackColor by animateColorAsState(
-        targetValue = if (checked) LiquidPalette.AppleGreen else Color(0x38FFFFFF),
+        targetValue = if (checked) LocalThemeColors.current.success else Color(0x38FFFFFF),
         animationSpec = tween(100),
         label = "switchTrack"
     )
