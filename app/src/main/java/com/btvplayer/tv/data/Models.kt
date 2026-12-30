@@ -106,6 +106,42 @@ data class MatchItem(
     val isCup: Boolean = false
 )
 
+/**
+ * A match the user picked on the Sports screen. Picks are kept on their own so the home ticker can
+ * show a fixture that plays on another day (the Egypt Cup, for example), not only today's list.
+ */
+data class PickedMatch(
+    val id: String,
+    val league: LeagueKey,
+    val isCup: Boolean = false,
+    val homeTeam: String,
+    val awayTeam: String,
+    val homeBadge: String = "",
+    val awayBadge: String = "",
+    val kickoffEpochMs: Long = 0L,
+    val homeScore: Int? = null,
+    val awayScore: Int? = null,
+    val status: MatchStatus = MatchStatus.UPCOMING,
+    val minuteLabel: String = "",
+    val displayTime: String = ""
+) {
+    fun toMatchItem(): MatchItem = MatchItem(
+        id = id,
+        league = league,
+        homeTeam = homeTeam,
+        awayTeam = awayTeam,
+        homeBadge = homeBadge,
+        awayBadge = awayBadge,
+        homeScore = homeScore,
+        awayScore = awayScore,
+        kickoffEpochMs = kickoffEpochMs,
+        displayTime = displayTime,
+        status = status,
+        minuteLabel = minuteLabel,
+        isCup = isCup
+    )
+}
+
 data class StandingRow(
     val rank: Int,
     val team: String,
@@ -187,10 +223,11 @@ data class AppSettings(
 enum class HomeSection(val labelAr: String, val labelEn: String) {
     HERO("البطاقة الرئيسية", "Hero card"),
     QUICK("الوصول السريع", "Quick access"),
+    TONIGHT("سهرة اليوم", "Tonight"),
     CONTINUE("متابعة المشاهدة", "Continue watching");
 
     companion object {
-        val defaultOrder: List<HomeSection> = listOf(HERO, QUICK, CONTINUE)
+        val defaultOrder: List<HomeSection> = listOf(HERO, QUICK, TONIGHT, CONTINUE)
     }
 }
 
