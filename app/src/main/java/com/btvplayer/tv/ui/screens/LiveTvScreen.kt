@@ -187,7 +187,7 @@ fun LiveTvScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
@@ -200,8 +200,8 @@ fun LiveTvScreen(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(9.dp))
                                         .background(Color(0x28FFFFFF)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -252,7 +252,7 @@ fun LiveTvScreen(
                 shape = RoundedCornerShape(28.dp),
                 strong = true,
                 modifier = Modifier
-                    .width(250.dp)
+                    .width(310.dp)
                     .fillMaxHeight()
             ) {
                 Column(
@@ -262,7 +262,7 @@ fun LiveTvScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(130.dp)
+                            .height(190.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .background(Color(0x45000000)),
                         contentAlignment = Alignment.Center
