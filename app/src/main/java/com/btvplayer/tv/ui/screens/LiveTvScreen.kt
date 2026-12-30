@@ -166,13 +166,29 @@ fun LiveTvScreen(
                 .fillMaxHeight()
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
-                GlassTextField(
-                    label = "",
-                    value = search,
-                    onValueChange = { search = it },
-                    placeholder = strings.searchHint,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                )
+                var searchEditing by remember { mutableStateOf(false) }
+                Box(
+                    modifier = Modifier
+                        .padding(bottom = 10.dp)
+                        .onPreviewKeyEvent { ev ->
+                            val ok = ev.key == Key.DirectionCenter || ev.key == Key.Enter
+                            if (ok && ev.type == KeyEventType.KeyDown) {
+                                searchEditing = true
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                ) {
+                    GlassTextField(
+                        label = "",
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = strings.searchHint,
+                        readOnly = !searchEditing,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(filtered, key = { it.id }) { ch ->
                         val isFav = favorites.contains(ch.id)
@@ -187,7 +203,7 @@ fun LiveTvScreen(
                                 } else {
                                     // first press: play it in the mini player
                                     previewChannel = ch
-                                    playerManager?.playVideo(ch.streamUrl)
+                                    playerManager?.playVideo(ch.streamUrl, live = true)
                                 }
                             },
                             shape = RoundedCornerShape(16.dp),

@@ -115,13 +115,18 @@ class TvPlayerManager(context: Context) {
         return built
     }
 
-    fun playVideo(url: String, startPositionMs: Long = 0L) {
+    fun playVideo(url: String, startPositionMs: Long = 0L, live: Boolean = false) {
         val p = player
         _activeRadioUrl.value = null
         lastUrl = url
         lastStartMs = startPositionMs
         _error.value = null
         p.setMediaItem(ExoMediaItem.fromUri(url))
+        if (live) {
+            // Zapping speed: ask for playback before the prepare, so the picture starts the moment the
+            // first frames are ready instead of waiting for a full buffer cycle.
+            p.playWhenReady = true
+        }
         p.prepare()
         if (startPositionMs > 0L) {
             p.seekTo(startPositionMs)
