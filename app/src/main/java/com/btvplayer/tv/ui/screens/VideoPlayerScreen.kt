@@ -565,8 +565,22 @@ private fun PlayerInfoBanner(
     onToggleFavorite: () -> Unit,
     onRestart: () -> Unit
 ) {
-    GlassSurface(shape = RoundedCornerShape(22.dp), strong = false, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+    // A bit smaller than full width and genuinely see-through: a dark tint keeps white text
+    // readable over bright video without the solid glass fill covering the picture.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 34.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0x33000000))
+                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(20.dp))
+        ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -719,6 +733,7 @@ private fun PlayerInfoBanner(
                     onClick = onToggleFavorite
                 )
             }
+        }
         }
     }
 }
