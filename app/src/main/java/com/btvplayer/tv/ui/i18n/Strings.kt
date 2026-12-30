@@ -100,7 +100,11 @@ data class AppStrings(
     val back: String,
     val noData: String,
     val leagueName: (LeagueKey) -> String,
-    val egyptCup: String
+    val egyptCup: String,
+    val favoriteChannels: String,
+    val favoriteChannelsEmpty: String,
+    val pickedMatches: String,
+    val tonight: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -211,7 +215,11 @@ private val ArabicStrings = AppStrings(
             LeagueKey.AFCON -> "كأس أفريقيا"
         }
     },
-    egyptCup = "كأس مصر"
+    egyptCup = "كأس مصر",
+    favoriteChannels = "قنواتك المفضلة",
+    favoriteChannelsEmpty = "اضغط ★ على أي قناة",
+    pickedMatches = "ماتشاتك",
+    tonight = "سهرة اليوم"
 )
 
 private val EnglishStrings = AppStrings(
@@ -322,7 +330,11 @@ private val EnglishStrings = AppStrings(
             LeagueKey.AFCON -> "AFCON"
         }
     },
-    egyptCup = "Egypt Cup"
+    egyptCup = "Egypt Cup",
+    favoriteChannels = "Favorite channels",
+    favoriteChannelsEmpty = "Press ★ on any channel",
+    pickedMatches = "Your matches",
+    tonight = "Tonight"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
