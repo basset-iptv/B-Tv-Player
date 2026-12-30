@@ -774,7 +774,7 @@ private fun BTvAppRoot() {
                                     playingItem = movie
                                 },
                                 onLoadSeriesEpisodes = { emptyList() },
-                                onPlayEpisode = { _, _ -> },
+                                onPlayEpisode = { _, _, _ -> },
                                 onOpenSetup = { showSetup = true }
                             )
 
@@ -792,9 +792,21 @@ private fun BTvAppRoot() {
                                     val cfg = activePlaylist ?: return@VodScreen emptyList()
                                     iptvRepo.fetchSeriesEpisodes(cfg, sId).getOrDefault(emptyList())
                                 },
-                                onPlayEpisode = { series, ep ->
-                                    playingQueue = emptyList()
-                                    playingItem = MediaItem(
+                                onPlayEpisode = { series, ep, episodeList ->
+                                    // The whole season goes in the queue, so the player's next and
+                                    // previous buttons walk the episodes instead of doing nothing.
+                                    val eps = episodeList.map { item ->
+                                        MediaItem(
+                                            id = "ep_${item.id}",
+                                            title = "${series.title} • S${item.season}E${item.episodeNum}",
+                                            category = series.category,
+                                            streamUrl = item.streamUrl,
+                                            logoUrl = item.coverUrl.ifBlank { series.logoUrl },
+                                            type = MediaType.EPISODE
+                                        )
+                                    }
+                                    playingQueue = eps
+                                    playingItem = eps.firstOrNull { it.id == "ep_${ep.id}" } ?: MediaItem(
                                         id = "ep_${ep.id}",
                                         title = "${series.title} • S${ep.season}E${ep.episodeNum}",
                                         category = series.category,
