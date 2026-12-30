@@ -101,7 +101,7 @@ fun HomeScreen(
                 strong = true,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
@@ -110,9 +110,26 @@ fun HomeScreen(
                             )
                         )
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // His match ticker: one compact strip at the top of the hero, small pills, so it
+                    // never takes the room the YouTube tile and the rest of the page need.
+                    if (pickedMatches.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(pickedMatches, key = { it.id }) { pick ->
+                                MatchTickerPill(
+                                    strings = strings,
+                                    match = pick.toMatchItem(),
+                                    onClick = { onNavigate(MainTab.SPORTS) }
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -165,23 +182,7 @@ fun HomeScreen(
                         }
                     }
 
-                    if (pickedMatches.isNotEmpty()) {
-                        Spacer(Modifier.width(20.dp))
-                        // The ticker: every match he picked, live score when it is playing and the
-                        // kickoff time when it is not, scrolling sideways for the rest.
-                        LazyRow(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(pickedMatches, key = { it.id }) { pick ->
-                                MatchTickerPill(
-                                    strings = strings,
-                                    match = pick.toMatchItem(),
-                                    onClick = { onNavigate(MainTab.SPORTS) }
-                                )
-                            }
-                        }
-                    } else if (featuredMatch == null) {
+                    if (featuredMatch == null) {
                         Spacer(Modifier.width(20.dp))
                         // Nothing picked and nothing playing: say where the ticker comes from, so the
                         // empty spot does not just look like a missing feature.
@@ -281,7 +282,8 @@ fun HomeScreen(
                             }
                         }
                     }
-                }
+                    }   // inner Row: text block + featured card
+                }       // hero Column
             }
         }
 
@@ -590,13 +592,13 @@ private fun MatchTickerPill(
 ) {
     GlassFocusCard(
         onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
         highlighted = match.status == MatchStatus.LIVE,
-        modifier = Modifier.width(260.dp)
+        modifier = Modifier.width(196.dp)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -606,7 +608,7 @@ private fun MatchTickerPill(
                 Text(
                     text = strings.matchLeagueName(match),
                     color = LiquidPalette.TextSecondary,
-                    fontSize = 10.sp,
+                    fontSize = 9.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -621,16 +623,16 @@ private fun MatchTickerPill(
                         MatchStatus.FINISHED -> LiquidPalette.TextMuted
                         MatchStatus.UPCOMING -> LiquidPalette.GoldAccent
                     },
-                    fontSize = 10.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TeamBadge(name = match.homeTeam, badge = match.homeBadge, size = 26)
+                TeamBadge(name = match.homeTeam, badge = match.homeBadge, size = 18)
                 Text(
                     text = match.homeTeam,
                     color = Color.White,
@@ -664,7 +666,7 @@ private fun MatchTickerPill(
                     modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.End
                 )
-                TeamBadge(name = match.awayTeam, badge = match.awayBadge, size = 26)
+                TeamBadge(name = match.awayTeam, badge = match.awayBadge, size = 18)
             }
         }
     }
