@@ -1,8 +1,8 @@
 {
-  "versionCode": 37,
-  "versionName": "1.8.3",
+  "versionCode": 38,
+  "versionName": "1.8.4",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "1e2bdf3623a81caf388625553f30b9b8345c35c0512345ac3907323a1b33e726",
-  "changelogAr": "تحديث ١.٨.٣: الفيديو بقى بيطلع صورة مع الصوت في يوتيوب. الصوت كان بيشتغل والصورة لأ، والسبب إن نافذة المشغل مابقتش متسارعة بالهاردوير؛ اتصلحت. وباقي حاجات يوتيوب زي ما هي: الريموت جوّه القسم، وBack بيرجع خطوة واحدة، والرئيسية بتفتح على فيديوهات.",
-  "changelogEn": "1.8.3: YouTube video now has a picture as well as sound. The sound played but the frames never drew, because the player window was not hardware accelerated; that is fixed. Everything else in the section stays: the remote works inside it, Back steps out one level, and the home grid opens on videos."
+  "sha256": "693d5827344bc9d08528303af8be7b1759ddbe425468aafe620da84af5b00220",
+  "changelogAr": "تحديث ١.٨.٤: المشغل رجع جوه نافذة التطبيق نفسها بدل نافذة منفصلة، والريموت لسه محبوس جوه المشغل وBack بيرجع لقسم يوتيوب. ولو الصورة لسه سودا فيه سطر تشخيص صغير تحت على الشمال في شاشة المشغل بيقول حالة المشغل ومقاسات الصورة.",
+  "changelogEn": "1.8.4: the player is back inside the app window instead of a separate one; the remote is still held inside the player and Back returns to the YouTube section. If the picture is still black, a small diagnostic line at the bottom left reports the player state and sizes."
 }
