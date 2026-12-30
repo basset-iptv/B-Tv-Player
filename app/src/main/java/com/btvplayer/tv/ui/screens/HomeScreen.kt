@@ -71,6 +71,7 @@ fun HomeScreen(
     pickedMatches: List<PickedMatch> = emptyList(),
     favorites: Set<String> = emptySet(),
     onPlayChannel: (MediaItem) -> Unit = {},
+    onPlayMovie: (MediaItem) -> Unit = {},
     homeSectionOrder: List<HomeSection> = HomeSection.defaultOrder,
     hiddenHomeSections: List<HomeSection> = emptyList()
 ) {
@@ -355,6 +356,99 @@ fun HomeScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+                }
+                HomeSection.TONIGHT -> {
+        // "سهرة اليوم": the best-rated films the playlist actually carries. It only appears when the
+        // provider gives ratings, because a row of made-up scores would be worse than no row.
+        val tonight = catalog.movies
+            .mapNotNull { movie ->
+                val score = movie.rating.trim().toFloatOrNull()
+                if (score != null) movie to score else null
+            }
+            .sortedByDescending { it.second }
+            .take(12)
+            .map { it.first }
+        if (tonight.size >= 3) {
+            item {
+                Text(
+                    text = strings.tonight,
+                    color = LiquidPalette.TextSecondary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(tonight, key = { it.id }) { movie ->
+                        GlassFocusCard(
+                            onClick = { onPlayMovie(movie) },
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.width(150.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(9.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(120.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Color(0x2BFFFFFF)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (movie.logoUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = movie.logoUrl,
+                                            contentDescription = movie.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Movie,
+                                            contentDescription = movie.title,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(6.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xB3000000))
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = "★ ${movie.rating}",
+                                            color = LiquidPalette.GoldAccent,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(7.dp))
+                                Text(
+                                    text = movie.title,
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (movie.year.isNotBlank()) {
+                                    Text(
+                                        text = movie.year,
+                                        color = LiquidPalette.TextMuted,
+                                        fontSize = 10.sp
+                                    )
+                                }
                             }
                         }
                     }
