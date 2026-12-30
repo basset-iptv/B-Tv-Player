@@ -33,6 +33,7 @@ import com.btvplayer.tv.alerts.ReminderScheduler
 import com.btvplayer.tv.data.AlertKind
 import com.btvplayer.tv.data.AppLanguage
 import com.btvplayer.tv.data.AppSettings
+import com.btvplayer.tv.data.CacheManager
 import com.btvplayer.tv.data.CachedCatalog
 import com.btvplayer.tv.data.DataUsageInfo
 import com.btvplayer.tv.data.ExtrasRepository
@@ -181,6 +182,15 @@ private fun BTvAppRoot() {
         playerManager.setQuality(settings.videoQuality.maxHeight, settings.videoQuality.maxBitrate)
     }
 
+    // Going fullscreen closes any open popup so nothing is left floating over the video.
+    LaunchedEffect(playingItem) {
+        if (playingItem != null) {
+            showDataPopup = false
+            showWeatherPopup = false
+            showVoiceHint = false
+        }
+    }
+
     LaunchedEffect(showWeatherPopup, settings.weatherCityId) {
         if (showWeatherPopup) {
             weatherLoading = true
@@ -219,6 +229,20 @@ private fun BTvAppRoot() {
 
     val allStations = remember(directoryStations, customStations) {
         customStations + directoryStations
+    }
+
+    // If the saved catalog is missing (for example after an old cache wipe) and a subscription is
+    // still configured, quietly fetch the list again instead of showing an empty app.
+    LaunchedEffect(activePlaylist?.id, catalog.liveChannels.size) {
+        val cfg = activePlaylist ?: return@LaunchedEffect
+        if (catalog.liveChannels.isEmpty() && catalog.movies.isEmpty() && catalog.series.isEmpty()) {
+            iptvRepo.syncPlaylist(cfg).onSuccess { synced ->
+                if (synced.liveChannels.isNotEmpty() || synced.movies.isNotEmpty() || synced.series.isNotEmpty()) {
+                    catalog = synced
+                    store.saveCatalog(synced)
+                }
+            }
+        }
     }
 
     // Listen for global Dynamic Island alerts
@@ -649,13 +673,14 @@ private fun BTvAppRoot() {
                                 },
                                 onOpenSetup = { showSetup = true },
                                 onClearCache = {
-                                    store.clearCatalog()
-                                    catalog = CachedCatalog()
+                                    // Only the app cache (images, temporary files). The subscription,
+                                    // logins, favourites and settings are never touched here.
+                                    val freed = CacheManager.clear(context)
                                     AlertBus.emit(
                                         DynamicAlert(
                                             kind = AlertKind.INFO,
                                             title = strings.cacheCleared,
-                                            subtitle = "",
+                                            subtitle = CacheManager.formatBytes(freed),
                                             badge = "OK"
                                         )
                                     )

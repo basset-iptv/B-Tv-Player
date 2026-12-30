@@ -37,7 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -193,18 +193,20 @@ fun LiveTvScreen(
                                     playerManager?.playVideo(ch.streamUrl)
                                 }
                             },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             highlighted = isSel,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .onKeyEvent { ev ->
+                                // Preview phase so the press is handled before the card's own click,
+                                // which is what made a held D-pad press never reach the favourite toggle.
+                                .onPreviewKeyEvent { ev ->
                                     if (ev.key != Key.DirectionCenter && ev.key != Key.Enter) {
                                         false
                                     } else if (ev.type == KeyEventType.KeyDown) {
                                         if (pressedAt == 0L) pressedAt = System.currentTimeMillis()
                                         false
                                     } else if (ev.type == KeyEventType.KeyUp) {
-                                        val held = System.currentTimeMillis() - pressedAt
+                                        val held = if (pressedAt == 0L) 0L else System.currentTimeMillis() - pressedAt
                                         pressedAt = 0L
                                         if (held >= 600L) {
                                             // long press: toggle favourite and swallow the click
@@ -221,21 +223,21 @@ fun LiveTvScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
                                     text = "${ch.channelNumber}",
                                     color = LiquidPalette.TextMuted,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.width(30.dp)
+                                    modifier = Modifier.width(26.dp)
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(RoundedCornerShape(9.dp))
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(Color(0x28FFFFFF)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -263,7 +265,7 @@ fun LiveTvScreen(
                                         Text(
                                             text = ch.nowPlaying,
                                             color = LiquidPalette.TextSecondary,
-                                            fontSize = 11.sp,
+                                            fontSize = 10.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
