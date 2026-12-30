@@ -446,8 +446,8 @@ fun VideoPlayerScreen(
                     .width(360.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color(0x33000000))
-                    .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(22.dp))
+                    .background(Color(0xF210141C))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(22.dp))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -822,7 +822,7 @@ private fun ChannelListRow(
     val focused by interaction.collectIsFocusedAsState()
     // Same transparency as the banner: a light tint over the video, with an opaque focused row so
     // the one he is on is always readable and visibly moving.
-    val bg = if (focused) Color(0xF2FFFFFF) else Color(0x33000000)
+    val bg = if (focused) Color(0xF2FFFFFF) else Color(0x1AFFFFFF)
     val fg = if (focused) Color(0xFF0B1220) else Color.White
     Row(
         modifier = modifier
@@ -943,8 +943,8 @@ private fun PlayerOptionsStrip(
                 .width(196.dp)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color(0x33000000))
-                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(20.dp))
+                .background(Color(0xF210141C))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(20.dp))
         ) {
             Column(
                 modifier = Modifier
