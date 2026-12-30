@@ -69,6 +69,7 @@ fun HomeScreen(
     onLoadDemo: () -> Unit,
     onResumeItem: (WatchProgress) -> Unit,
     pickedMatches: List<PickedMatch> = emptyList(),
+    habitOrder: List<String> = emptyList(),
     favorites: Set<String> = emptySet(),
     onPlayChannel: (MediaItem) -> Unit = {},
     onPlayMovie: (MediaItem) -> Unit = {},
@@ -458,8 +459,21 @@ fun HomeScreen(
 
                 }
                 HomeSection.CONTINUE -> {
-        // Continue Watching row
-        if (watchHistory.isNotEmpty()) {
+        // Continue watching, ordered by what he usually opens at this time of day, then recency.
+        val orderedHistory = if (habitOrder.isEmpty()) {
+            watchHistory
+        } else {
+            watchHistory.sortedWith(
+                compareBy(
+                    { prog ->
+                        val idx = habitOrder.indexOf(prog.itemId)
+                        if (idx < 0) habitOrder.size else idx
+                    },
+                    { -it.updatedAtMs }
+                )
+            )
+        }
+        if (orderedHistory.isNotEmpty()) {
             item {
                 Text(
                     text = strings.continueWatching,
@@ -471,7 +485,7 @@ fun HomeScreen(
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(watchHistory.take(10), key = { it.itemId }) { prog ->
+                    items(orderedHistory.take(10), key = { it.itemId }) { prog ->
                         val ratio = if (prog.durationMs > 0L) {
                             (prog.positionMs.toFloat() / prog.durationMs.toFloat()).coerceIn(0.05f, 1f)
                         } else 0.1f
