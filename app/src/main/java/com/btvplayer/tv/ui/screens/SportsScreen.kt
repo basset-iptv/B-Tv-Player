@@ -47,6 +47,7 @@ import com.btvplayer.tv.data.MatchItem
 import com.btvplayer.tv.data.MatchStatus
 import com.btvplayer.tv.ui.components.GlassPillButton
 import com.btvplayer.tv.ui.i18n.AppStrings
+import com.btvplayer.tv.ui.i18n.matchLeagueName
 import com.btvplayer.tv.ui.theme.GlassFocusCard
 import com.btvplayer.tv.ui.theme.LiquidPalette
 
@@ -185,7 +186,7 @@ private fun MatchGlassCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = strings.leagueName(match.league),
+                    text = strings.matchLeagueName(match),
                     color = LiquidPalette.TextSecondary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
