@@ -152,6 +152,7 @@ fun SportsScreen(
                     MatchGlassCard(
                         strings = strings,
                         match = match,
+                        language = language,
                         reminderOn = reminders.contains(match.id),
                         onToggleReminder = { onToggleReminder(match) }
                     )
@@ -166,113 +167,156 @@ private fun MatchGlassCard(
     strings: AppStrings,
     match: MatchItem,
     reminderOn: Boolean,
+    language: AppLanguage,
     onToggleReminder: () -> Unit
 ) {
+    // His reference layout: kickoff time and the reminder bell on the left, the two clubs stacked
+    // with their badges, then a quiet footer strip carrying the competition and the date.
+    val isArabic = language == AppLanguage.AR
+    val kickoffText = when (match.status) {
+        MatchStatus.LIVE -> match.minuteLabel.ifBlank { strings.liveBadge }
+        MatchStatus.FINISHED -> "FT"
+        MatchStatus.UPCOMING -> match.displayTime
+    }
+    val dateText = if (match.kickoffEpochMs > 0L) {
+        java.text.SimpleDateFormat(
+            if (isArabic) "EEE d MMM" else "EEE d MMM",
+            if (isArabic) java.util.Locale("ar") else java.util.Locale.US
+        ).format(java.util.Date(match.kickoffEpochMs))
+    } else ""
+
     GlassFocusCard(
         onClick = onToggleReminder,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         highlighted = match.status == MatchStatus.LIVE || reminderOn,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = strings.matchLeagueName(match),
-                    color = LiquidPalette.TextSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                val statusText = when (match.status) {
-                    MatchStatus.LIVE -> "● ${strings.liveBadge} ${match.minuteLabel}"
-                    MatchStatus.FINISHED -> strings.finishedBadge
-                    MatchStatus.UPCOMING -> "${strings.upcomingBadge} • ${match.displayTime}"
-                }
-                val statusColor = when (match.status) {
-                    MatchStatus.LIVE -> LiquidPalette.EmeraldLive
-                    MatchStatus.FINISHED -> LiquidPalette.TextMuted
-                    MatchStatus.UPCOMING -> LiquidPalette.GoldAccent
-                }
-                Text(
-                    text = statusText,
-                    color = statusColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TeamChip(name = match.homeTeam, badgeUrl = match.homeBadge, modifier = Modifier.weight(1f))
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x28FFFFFF))
-                        .border(1.dp, Color(0x36FFFFFF), CircleShape)
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                Column(
+                    modifier = Modifier.width(62.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Text(
-                        text = if (match.homeScore != null && match.awayScore != null) {
-                            "${match.homeScore} - ${match.awayScore}"
-                        } else match.displayTime.ifBlank { "VS" },
-                        color = Color.White,
+                        text = kickoffText,
+                        color = if (match.status == MatchStatus.LIVE) LiquidPalette.EmeraldLive else Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(if (reminderOn) LiquidPalette.GoldAccent else Color(0x22FFFFFF)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (reminderOn) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone,
+                            contentDescription = if (reminderOn) strings.remindOn else strings.remindOff,
+                            tint = if (reminderOn) Color(0xFF0F172A) else Color(0xCCFFFFFF),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                 }
-                TeamChip(name = match.awayTeam, badgeUrl = match.awayBadge, modifier = Modifier.weight(1f))
+
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 10.dp)
+                        .width(1.dp)
+                        .height(54.dp)
+                        .background(Color(0x22FFFFFF))
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    MatchTeamRow(name = match.homeTeam, badge = match.homeBadge, score = match.homeScore)
+                    MatchTeamRow(name = match.awayTeam, badge = match.awayBadge, score = match.awayScore)
+                }
             }
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .background(Color(0x12FFFFFF))
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = match.venue.ifBlank { match.lastEvent },
-                    color = LiquidPalette.TextMuted,
-                    fontSize = 11.sp,
+                    text = strings.matchLeagueName(match).uppercase(if (isArabic) java.util.Locale("ar") else java.util.Locale.US),
+                    color = LiquidPalette.TextSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(8.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (reminderOn) LiquidPalette.GoldAccent else Color(0x24FFFFFF))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = if (reminderOn) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone,
-                        contentDescription = null,
-                        tint = if (reminderOn) Color(0xFF0F172A) else Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = if (reminderOn) strings.remindOn else strings.remindOff,
-                        color = if (reminderOn) Color(0xFF0F172A) else Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Text(
+                    text = if (match.status == MatchStatus.LIVE) "● ${strings.liveBadge}" else dateText,
+                    color = if (match.status == MatchStatus.LIVE) LiquidPalette.EmeraldLive else LiquidPalette.TextMuted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
+        }
+    }
+}
+
+/** One club in a match card: badge, name, and the goals it has scored once there are any. */
+@Composable
+private fun MatchTeamRow(name: String, badge: String, score: Int?) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(Color(0x1FFFFFFF)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (badge.isNotBlank()) {
+                AsyncImage(
+                    model = badge,
+                    contentDescription = name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Text(
+                    text = name.take(1).uppercase(),
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Text(
+            text = name,
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (score != null) {
+            Text(
+                text = score.toString(),
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
     }
 }
