@@ -2,7 +2,7 @@
   "versionCode": 18,
   "versionName": "1.7.3",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "",
+  "sha256": "e21b48d2d52f153c0eaa540e6d5b9a33ca9c10cd1c4829e315266daa215cf653",
   "changelogAr": "تحديث ١.٧.٣: سهم الشمال في ملء الشاشة بقى بيتعامل معاه في مكانين، في التطبيق وفي المشغل، فأي واحد فيهم بيشوف الزر بيفتح قائمة القنوات. وضفنا سطر صغير أعلى الشاشة بيوري كود الزر اللي الريموت بيبعته فعلاً وحالة القائمة، عشان صورة واحدة تحدد المشكلة لو لسه موجودة.",
   "changelogEn": "1.7.3: the fullscreen left arrow is now handled in both places, the app window and the player itself, so whichever sees the key opens the channel list. A small line at the top of the screen shows the exact key code the remote sends and the list state, so one photo settles it if anything is still off."
 }
