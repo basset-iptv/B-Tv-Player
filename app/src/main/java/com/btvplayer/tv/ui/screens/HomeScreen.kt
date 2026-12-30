@@ -121,7 +121,7 @@ fun HomeScreen(
                         // Fixed height so the hero measures the same every time it scrolls back into
                         // view; a strip that grows or shrinks is what left the banner half shown.
                         LazyRow(
-                            modifier = Modifier.height(58.dp),
+                            modifier = Modifier.height(84.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(pickedMatches, key = { it.id }) { pick ->
@@ -584,11 +584,13 @@ private fun MatchTickerPill(
     match: MatchItem,
     onClick: () -> Unit
 ) {
+    // One competition line, then the two clubs stacked with their crests and scores. Stacking is
+    // what fixes the cut-off names: each club gets the full width of the card instead of half of it.
     GlassFocusCard(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         highlighted = match.status == MatchStatus.LIVE,
-        modifier = Modifier.width(212.dp)
+        modifier = Modifier.width(232.dp)
     ) {
         Column(
             modifier = Modifier
@@ -606,11 +608,12 @@ private fun MatchTickerPill(
                     color = LiquidPalette.TextSecondary,
                     fontSize = 8.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = when (match.status) {
-                        MatchStatus.LIVE -> "● ${strings.liveBadge} ${match.minuteLabel}"
+                        MatchStatus.LIVE -> "● ${match.minuteLabel}"
                         MatchStatus.FINISHED -> strings.finishedBadge
                         MatchStatus.UPCOMING -> match.displayTime.ifBlank { strings.upcomingBadge }
                     },
@@ -619,53 +622,62 @@ private fun MatchTickerPill(
                         MatchStatus.FINISHED -> LiquidPalette.TextMuted
                         MatchStatus.UPCOMING -> LiquidPalette.GoldAccent
                     },
-                    fontSize = 9.sp,
+                    fontSize = 8.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                TeamBadge(name = match.homeTeam, badge = match.homeBadge, size = 15)
-                Text(
-                    text = shortTeamName(match.homeTeam),
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                    modifier = Modifier.weight(1f)
+            Spacer(Modifier.height(4.dp))
+            TickerTeamRow(name = match.homeTeam, badge = match.homeBadge, score = match.homeScore)
+            Spacer(Modifier.height(2.dp))
+            TickerTeamRow(name = match.awayTeam, badge = match.awayBadge, score = match.awayScore)
+        }
+    }
+}
+
+/** One club line in a ticker card: crest, name, score. */
+@Composable
+private fun TickerTeamRow(name: String, badge: String, score: Int?) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(15.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (badge.isNotBlank()) {
+                AsyncImage(
+                    model = badge,
+                    contentDescription = name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(15.dp)
                 )
+            } else {
+                // No crest in the feed: a quiet monogram, not a random letter in a bubble.
                 Text(
-                    text = if (match.homeScore != null && match.awayScore != null) {
-                        "${match.homeScore} - ${match.awayScore}"
-                    } else {
-                        "VS"
-                    },
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color(0x2BFFFFFF))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                    text = name.take(2).uppercase(),
+                    color = LiquidPalette.TextSecondary,
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = shortTeamName(match.awayTeam),
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
-                )
-                TeamBadge(name = match.awayTeam, badge = match.awayBadge, size = 15)
             }
         }
+        Text(
+            text = name,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = score?.toString() ?: "",
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
     }
 }
 
