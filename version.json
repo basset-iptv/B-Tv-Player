@@ -2,7 +2,7 @@
   "versionCode": 25,
   "versionName": "1.7.10",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "",
+  "sha256": "e23e75de8db5713dbb564ce6d52c3f1317f53680fa3659af079f11698386d430",
   "changelogAr": "تحديث ١.٧.١٠: بعد ما التحديث يتثبت، زرار «تثبيت التحديث» مش هيظهر تاني والملف القديم بيتمسح من الكاش. وشلنا زرار «تحميل من المتصفح».",
   "changelogEn": "1.7.10: once an update is installed, the Install button no longer shows and the old file is removed from the cache. The download-in-browser button is gone."
 }
