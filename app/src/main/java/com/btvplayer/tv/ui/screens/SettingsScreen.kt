@@ -73,7 +73,8 @@ fun SettingsScreen(
     onInstallUpdate: () -> Unit,
     onOpenSetup: () -> Unit,
     onClearCache: () -> Unit,
-    cacheSizeBytes: Long = 0L
+    cacheSizeBytes: Long = 0L,
+    onToggleLaunchOnBoot: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -268,7 +269,7 @@ fun SettingsScreen(
                                 iconBg = Color(0xFF22C55E),
                                 label = if (settings.language == AppLanguage.AR) "فتح التطبيق مع تشغيل الجهاز" else "Open the app on device start",
                                 checked = settings.launchOnBoot,
-                                onToggle = { onUpdateSettings(settings.copy(launchOnBoot = !settings.launchOnBoot)) }
+                                onToggle = onToggleLaunchOnBoot
                             )
                             HorizontalDivider(color = Color(0x1CFFFFFF))
                             IosSettingToggleRow(
