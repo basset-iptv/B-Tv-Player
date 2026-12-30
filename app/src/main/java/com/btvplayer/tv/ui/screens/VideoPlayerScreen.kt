@@ -273,6 +273,10 @@ fun VideoPlayerScreen(
                 }
                 when (event.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        if (showOptions) {
+                            // OK activates the focused row in the strip.
+                            return@onPreviewKeyEvent false
+                        }
                         if (event.nativeKeyEvent.repeatCount >= 2) {
                             // Held down: the options panel, not a pause.
                             showOptions = !showOptions
@@ -285,6 +289,10 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                        if (showOptions) {
+                            // The strip owns the D-pad while it is open, so up/down walk its rows.
+                            return@onPreviewKeyEvent false
+                        }
                         if (item.type == MediaType.LIVE) {
                             if (channelQueue.size > 1 && currentIdx >= 0) {
                                 onSwitchChannel(channelQueue[(currentIdx + 1) % channelQueue.size])
@@ -299,6 +307,9 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                        if (showOptions) {
+                            return@onPreviewKeyEvent false
+                        }
                         if (item.type == MediaType.LIVE && channelQueue.size > 1 && currentIdx >= 0) {
                             onSwitchChannel(channelQueue[(currentIdx - 1 + channelQueue.size) % channelQueue.size])
                         }
@@ -306,7 +317,9 @@ fun VideoPlayerScreen(
                         true
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        if (item.type == MediaType.LIVE) {
+                        if (showOptions) {
+                            showOptions = false
+                        } else if (item.type == MediaType.LIVE) {
                             // Same toggle as the Activity router. Whichever of the two sees the key
                             // first opens the list, and the other one never runs for that press.
                             showChannelList = !showChannelList
@@ -514,6 +527,7 @@ fun VideoPlayerScreen(
                     resolutionText = resolutionText,
                     positionMs = positionMs,
                     durationMs = durationMs,
+                    showOptions = showOptions,
                     onBack = onBack,
                     onPrev = {
                         if (currentIdx >= 0 && channelQueue.isNotEmpty()) {
@@ -613,6 +627,7 @@ private fun PlayerInfoBanner(
     resolutionText: String,
     positionMs: Long,
     durationMs: Long,
+    showOptions: Boolean,
     onBack: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -626,7 +641,7 @@ private fun PlayerInfoBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 40.dp),
+            .padding(start = 40.dp, end = if (showOptions) 214.dp else 40.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
