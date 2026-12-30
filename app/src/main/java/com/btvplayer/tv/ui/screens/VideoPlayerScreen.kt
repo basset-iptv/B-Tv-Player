@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -301,14 +302,12 @@ fun VideoPlayerScreen(
             // Channel list inside fullscreen, so zapping never leaves the player.
             GlassSurface(
                 shape = RoundedCornerShape(28.dp),
-                strong = true,
+                strong = false,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .padding(start = 18.dp)
                     .width(360.dp)
                     .fillMaxHeight(0.82f)
-                    .focusRequester(channelListFocus)
-                    .focusable()
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -319,9 +318,10 @@ fun VideoPlayerScreen(
                         modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
                     )
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(channelQueue, key = { it.id }) { channel ->
+                        itemsIndexed(channelQueue, key = { _, ch -> ch.id }) { index, channel ->
                             val isCurrent = channel.id == item.id
                             ChannelListRow(
+                                modifier = if (index == 0) Modifier.focusRequester(channelListFocus) else Modifier,
                                 label = if (channel.channelNumber > 0) "${channel.channelNumber}  ${channel.title}" else channel.title,
                                 isCurrent = isCurrent,
                                 onClick = {
@@ -483,8 +483,8 @@ private fun PlayerInfoBanner(
     onToggleFavorite: () -> Unit,
     onRestart: () -> Unit
 ) {
-    GlassSurface(shape = RoundedCornerShape(26.dp), strong = true, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+    GlassSurface(shape = RoundedCornerShape(22.dp), strong = false, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -492,8 +492,8 @@ private fun PlayerInfoBanner(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(58.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(13.dp))
                         .background(Color(0x33FFFFFF)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -502,7 +502,7 @@ private fun PlayerInfoBanner(
                             model = item.logoUrl,
                             contentDescription = item.title,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(52.dp)
+                            modifier = Modifier.size(40.dp)
                         )
                     } else {
                         Text(
@@ -522,7 +522,7 @@ private fun PlayerInfoBanner(
                         Text(
                             text = if (item.channelNumber > 0) "${item.channelNumber}  ${item.title}" else item.title,
                             color = Color.White,
-                            fontSize = 18.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -544,7 +544,7 @@ private fun PlayerInfoBanner(
                     Text(
                         text = item.nowPlaying.ifBlank { item.category },
                         color = Color.White,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -568,11 +568,11 @@ private fun PlayerInfoBanner(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (hasNeighbours) {
@@ -613,14 +613,15 @@ private fun PlayerInfoBanner(
 private fun ChannelListRow(
     label: String,
     isCurrent: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val bg = if (focused) Color.White else Color(0xE6101A2B)
     val fg = if (focused) Color(0xFF0B1220) else Color.White
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(bg)
