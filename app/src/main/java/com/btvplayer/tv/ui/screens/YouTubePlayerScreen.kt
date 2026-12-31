@@ -71,6 +71,7 @@ fun YouTubePlayerScreen(
     var positionMs by remember { mutableStateOf(0L) }
     var durationMs by remember { mutableStateOf(0L) }
     var playing by remember { mutableStateOf(true) }
+    var started by remember { mutableStateOf(false) }
 
     // Controls show on any key press, and DOWN keeps them up until UP.
     var pinned by remember { mutableStateOf(false) }
@@ -148,13 +149,8 @@ fun YouTubePlayerScreen(
                     // HTML5 video in a WebView needs a chrome client on several OEM builds, or the
                     // media pipeline never gets a surface to draw on.
                     webChromeClient = WebChromeClient()
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView?, url: String?) {
-                            // YouTube draws its own title bar and gradient; ours is above it, so
-                            // hide theirs instead of stacking two.
-                            view?.evaluateJavascript(HIDE_YOUTUBE_CHROME_JS, null)
-                        }
-                    }
+                    // Their chrome stays exactly as YouTube draws it; ours steps out of its way.
+                    webViewClient = WebViewClient()
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
@@ -162,6 +158,7 @@ fun YouTubePlayerScreen(
                                 positionMs = posMs
                                 durationMs = durMs
                                 playing = state == 1
+                                if (state == 1) started = true
                             }
 
                             @JavascriptInterface
@@ -179,8 +176,9 @@ fun YouTubePlayerScreen(
             }
         )
 
-        // Header: what is playing, and the way out. Shown with the controls.
-        if (controlsVisible) {
+        // Our title and Back step out once the video is playing, so they never sit on top of
+        // YouTube's own title; DOWN brings them back.
+        if (!started || pinned) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -216,9 +214,9 @@ fun YouTubePlayerScreen(
         if (controlsVisible) {
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
@@ -227,15 +225,15 @@ fun YouTubePlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
+                        text = if (playing) "OK pause    ◀ 10s    ▶ 10s    DOWN controls" else "OK play    ◀ 10s    ▶ 10s    DOWN controls",
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                    Text(
                         text = clock(positionMs) + "  /  " + clock(durationMs),
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = if (playing) "OK pause    ◀ 10s    ▶ 10s    UP hide" else "OK play    ◀ 10s    ▶ 10s    UP hide",
-                        color = LiquidPalette.TextSecondary,
-                        fontSize = 11.sp
                     )
                 }
                 // Progress bar, drawn by us so it is visible whenever the controls are.
@@ -266,9 +264,10 @@ fun YouTubePlayerScreen(
                 strong = true,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(24.dp)
+                    .padding(bottom = 28.dp)
+                    .width(560.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "YouTube refused this video",
                         color = Color.White,
@@ -311,13 +310,6 @@ private const val READ_JS =
         "var s=p.getPlayerState?p.getPlayerState():-1;" +
         "BtvBridge.onProgress(Math.round(t*1000),Math.round(d*1000),s);" +
         "var e=document.querySelector('.ytp-error');if(e&&e.innerText){BtvBridge.onError(e.innerText);}})()"
-
-/** YouTube's own top chrome would sit under ours, so it is hidden rather than stacked. */
-private const val HIDE_YOUTUBE_CHROME_JS =
-    "(function(){var s=document.createElement('style');" +
-        "s.innerHTML='.ytp-chrome-top,.ytp-gradient-top,.ytp-pause-overlay,.ytp-title,.ytp-share-button," +
-        ".ytp-watch-later-button,.ytp-cards-teaser,.ytp-ce-element{display:none !important}';" +
-        "document.head.appendChild(s);})()"
 
 private fun clock(ms: Long): String {
     if (ms <= 0) return "0:00"
