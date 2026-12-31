@@ -37,6 +37,8 @@ jobs:
           BTV_STORE_PASSWORD: ${{ secrets.BTV_STORE_PASSWORD }}
           BTV_KEY_ALIAS: ${{ secrets.BTV_KEY_ALIAS }}
           BTV_KEY_PASSWORD: ${{ secrets.BTV_KEY_PASSWORD }}
+          YT_OAUTH_CLIENT_ID: ${{ secrets.YT_OAUTH_CLIENT_ID }}
+          YT_OAUTH_CLIENT_SECRET: ${{ secrets.YT_OAUTH_CLIENT_SECRET }}
         run: |
           set -o pipefail
           gradle assembleRelease --stacktrace 2>&1 | tee build.log || {
@@ -51,6 +53,8 @@ jobs:
           BTV_STORE_PASSWORD: ${{ secrets.BTV_STORE_PASSWORD }}
           BTV_KEY_ALIAS: ${{ secrets.BTV_KEY_ALIAS }}
           BTV_KEY_PASSWORD: ${{ secrets.BTV_KEY_PASSWORD }}
+          YT_OAUTH_CLIENT_ID: ${{ secrets.YT_OAUTH_CLIENT_ID }}
+          YT_OAUTH_CLIENT_SECRET: ${{ secrets.YT_OAUTH_CLIENT_SECRET }}
         run: gradle assembleDebug --stacktrace
 
       - name: Rename APK artifacts
