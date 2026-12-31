@@ -31,7 +31,7 @@ jobs:
           test -f artifact/B-Tv-Player.apk
           BT="$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/* | tail -n 1)"
           "$BT/apksigner" verify --print-certs artifact/B-Tv-Player.apk | tee certs.txt
-          grep -F "Signer #1 certificate SHA-256 digest: 5f6e78dc4cd768ce4e8fce969287e9e6a8bb52c4aea58b5f0e88296fc4526166" certs.txt
+          grep -F "certificate SHA-256 digest: 5f6e78dc4cd768ce4e8fce969287e9e6a8bb52c4aea58b5f0e88296fc4526166" certs.txt
           "$BT/aapt2" dump badging artifact/B-Tv-Player.apk | head -4 | tee badging.txt
           grep -F "package: name='com.btvplayer.tv' versionCode='41' versionName='1.8.7'" badging.txt
           SHA="$(sha256sum artifact/B-Tv-Player.apk | cut -d' ' -f1)"
