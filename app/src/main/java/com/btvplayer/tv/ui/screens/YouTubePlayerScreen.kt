@@ -3,6 +3,7 @@ package com.btvplayer.tv.ui.screens
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -44,10 +45,11 @@ import com.btvplayer.tv.ui.theme.LiquidPalette
 import com.btvplayer.tv.youtube.YtVideo
 
 /**
- * YouTube playback. YouTube now refuses direct stream requests from third-party clients (it asks
- * for a bot check even on a home connection), so the video plays through the official embedded
- * player inside our own app: the picture never leaves B-Tv-Player, and the remote drives it through
- * the player's own API rather than us pretending to have a stream.
+ * YouTube playback, through YouTube's own official embedded player and nothing else.
+ *
+ * The page is YouTube's embed page, opened as the page itself rather than inside a wrapper document
+ * we write. The wrapper was where a zero-height player box came from, and YouTube's own page lays
+ * its player out. We only drive it: the remote calls the player element the page itself exposes.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -56,12 +58,11 @@ fun YouTubePlayerScreen(
     onBack: () -> Unit
 ) {
     var errorText by remember { mutableStateOf<String?>(null) }
-    var paused by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var diag by remember { mutableStateOf("player: waiting") }
+    var diag by remember { mutableStateOf("waiting") }
     var viewSize by remember { mutableStateOf("view=?") }
 
-    // Focus has to sit inside this screen or the remote's keys go nowhere: the WebView itself is not
+    // Focus has to sit inside this screen or the remote's keys go nowhere: the WebView is not
     // focusable, so the Back control is the anchor, and Back leaves the player and nothing else.
     val anchor = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -72,16 +73,8 @@ fun YouTubePlayerScreen(
     }
     BackHandler(enabled = true) { onBack() }
 
-    // One line of evidence for the own-player route: ask YouTube for the stream itself and say what
-    // it answered. No playback is built on it yet.
-    var nativeProbe by remember(video.id) { mutableStateOf("native=?") }
-    LaunchedEffect(video.id) {
-        nativeProbe = runCatching { com.btvplayer.tv.youtube.YouTubeClient.probe(video.id) }
-            .getOrElse { "native=err" }
-    }
-
-    fun run(js: String) {
-        runCatching { webView?.evaluateJavascript(js, null) }
+    fun js(code: String) {
+        runCatching { webView?.evaluateJavascript(code, null) }
     }
 
     Box(
@@ -92,16 +85,15 @@ fun YouTubePlayerScreen(
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.DirectionCenter, Key.Enter -> {
-                        run("window.btvToggle && window.btvToggle();")
-                        paused = !paused
+                        js(TOGGLE_JS)
                         true
                     }
                     Key.DirectionRight -> {
-                        run("window.btvSeek && window.btvSeek(10);")
+                        js(seekJs(10))
                         true
                     }
                     Key.DirectionLeft -> {
-                        run("window.btvSeek && window.btvSeek(-10);")
+                        js(seekJs(-10))
                         true
                     }
                     // Up and down are swallowed too: the player owns every direction key, so focus
@@ -116,10 +108,6 @@ fun YouTubePlayerScreen(
             factory = { ctx ->
                 WebView(ctx).apply {
                     setBackgroundColor(AndroidColor.BLACK)
-                    layoutParams = android.view.ViewGroup.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                    )
                     addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                         viewSize = "view=" + v.width + "x" + v.height
                     }
@@ -131,33 +119,29 @@ fun YouTubePlayerScreen(
                     isFocusable = false
                     isFocusableInTouchMode = false
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                    webViewClient = WebViewClient()
+                    // HTML5 video in a WebView needs a chrome client on several OEM builds, or the
+                    // media pipeline never gets a surface to draw on.
+                    webChromeClient = WebChromeClient()
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            view?.evaluateJavascript(PROBE_JS, null)
+                        }
+                    }
                     addJavascriptInterface(
                         object {
-                            @JavascriptInterface
-                            fun onError(code: String) {
-                                errorText = explain(code)
-                            }
-
-                            @JavascriptInterface
-                            fun onState(state: String) {
-                                paused = state == "2" || state == "0"
-                            }
-
                             @JavascriptInterface
                             fun onDiag(text: String) {
                                 diag = text
                             }
+
+                            @JavascriptInterface
+                            fun onError(text: String) {
+                                errorText = explain(text)
+                            }
                         },
                         "BtvBridge"
                     )
-                    loadDataWithBaseURL(
-                        EMBED_BASE,
-                        embedHtml(video.id),
-                        "text/html",
-                        "utf-8",
-                        null
-                    )
+                    loadUrl(embedUrl(video.id))
                     webView = this
                 }
             }
@@ -195,10 +179,10 @@ fun YouTubePlayerScreen(
             }
         }
 
-        // Temporary: while the picture is being chased, the corner says what the player actually
-        // reports (its state, the box it got, and the decoded video size), so a photo is evidence.
+        // Temporary: what the player actually reports (its state, the box it got, the decoded video
+        // and any error text), so a photo of the screen is evidence rather than a guess.
         Text(
-            text = viewSize + "  " + diag + "  " + nativeProbe,
+            text = viewSize + "  " + diag,
             color = Color(0xFF9FB0C7),
             fontSize = 10.sp,
             modifier = Modifier
@@ -229,83 +213,58 @@ fun YouTubePlayerScreen(
 }
 
 /**
- * The address the player page is loaded under, and the referer YouTube sees.
- *
- * It must NOT be youtube.com: a page claiming to be youtube.com that embeds a youtube.com iframe
- * is rejected as an invalid embed context, which the player reports as "Error 152" on a black
- * screen for every video. YouTube requires clients of the embedded player to identify themselves
- * through the referer, so we use our own app id as the origin, which is what a normal embedding
- * site would send.
+ * The address the player page is loaded under, and the referer YouTube sees. It must not be
+ * youtube.com: a page claiming to be youtube.com that embeds a youtube.com player is rejected as an
+ * invalid embed context (error 152). Our own app id is what a normal embedding site would send.
  */
 private const val EMBED_ORIGIN = "https://com.btvplayer.tv"
-private const val EMBED_BASE = "https://com.btvplayer.tv/"
 
-/** The embedded player, driven by our own keys through the IFrame API. */
-private fun embedHtml(videoId: String): String = """
-<!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  html,body{margin:0;padding:0;background:#000;width:100vw;height:100vh;overflow:hidden}
-  #player{position:absolute;top:0;left:0;width:100vw;height:100vh}
-</style></head>
-<body>
-<div id="player"></div>
-<script src="https://www.youtube.com/iframe_api"></script>
-<script>
-var player = null;
-function onYouTubeIframeAPIReady() {
-  player = new YT.Player('player', {
-    videoId: '$videoId',
-    playerVars: {
-      autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3,
-      origin: '$EMBED_ORIGIN', widget_referrer: '$EMBED_ORIGIN'
-    },
-    events: {
-      'onReady': function (e) {
-        try { e.target.setSize(window.innerWidth, window.innerHeight); } catch (err) {}
-        e.target.playVideo();
-      },
-      'onStateChange': function (e) { try { BtvBridge.onState('' + e.data); } catch (err) {} },
-      'onError': function (e) { try { BtvBridge.onError('' + e.data); } catch (err) {} }
+private fun embedUrl(videoId: String): String =
+    "https://www.youtube.com/embed/$videoId" +
+        "?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3" +
+        "&enablejsapi=1&origin=$EMBED_ORIGIN"
+
+private const val PLAYER = "document.getElementById('movie_player')"
+
+private const val TOGGLE_JS =
+    "(function(){var p=$PLAYER;if(!p)return;var s=p.getPlayerState?p.getPlayerState():-1;" +
+        "if(s===1){p.pauseVideo();}else{p.playVideo();}})()"
+
+private fun seekJs(delta: Int): String =
+    "(function(){var p=$PLAYER;if(!p||!p.getCurrentTime)return;var t=p.getCurrentTime()+($delta);" +
+        "if(t<0)t=0;p.seekTo(t,true);})()"
+
+/** Reports the player's own numbers so a black screen can be diagnosed from one photo. */
+private const val PROBE_JS = """
+(function(){
+  if (window.__btvProbe) return;
+  window.__btvProbe = setInterval(function(){
+    try {
+      var p = document.getElementById('movie_player');
+      if (!p) { BtvBridge.onDiag('no-player'); return; }
+      var v = document.querySelector('video');
+      var st = p.getPlayerState ? p.getPlayerState() : -1;
+      var msg = 'state=' + st + ' box=' + p.clientWidth + 'x' + p.clientHeight +
+        ' video=' + (v ? (v.videoWidth + 'x' + v.videoHeight) : 'none') +
+        ' frame=' + (v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : '?');
+      BtvBridge.onDiag(msg);
+      var err = document.querySelector('.ytp-error');
+      if (err && err.innerText) BtvBridge.onError(err.innerText);
+    } catch (e) {}
+  }, 1500);
+})();
+"""
+
+/** YouTube's own words for a refused video, in a sentence he can act on. */
+private fun explain(text: String): String {
+    val code = Regex("\\d{2,3}").find(text)?.value ?: ""
+    return when (code) {
+        "2" -> "The video id was rejected (2)."
+        "5" -> "The player could not play this in HTML5 (5)."
+        "100" -> "This video does not exist or is private (100)."
+        "101", "150" -> "The owner does not allow this video to play outside YouTube (101/150)."
+        "152" -> "YouTube rejected the embed address (152)."
+        "153" -> "YouTube could not tell which app is playing the video (153)."
+        else -> text.replace(Regex("\\s+"), " ").trim().take(120)
     }
-  });
-}
-window.addEventListener('resize', function () {
-  try { if (player && player.setSize) player.setSize(window.innerWidth, window.innerHeight); } catch (err) {}
-});
-setInterval(function () {
-  try {
-    var el = document.getElementById('player');
-    var v = document.querySelector('video');
-    var st = (player && player.getPlayerState) ? player.getPlayerState() : 'none';
-    var msg = 'state=' + st + ' win=' + window.innerWidth + 'x' + window.innerHeight +
-      ' box=' + el.clientWidth + 'x' + el.clientHeight +
-      ' video=' + (v ? (v.videoWidth + 'x' + v.videoHeight) : 'none') +
-      ' frame=' + (v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : '?');
-    BtvBridge.onDiag(msg);
-  } catch (err) {}
-}, 1000);
-window.btvToggle = function () {
-  if (!player || !player.getPlayerState) return;
-  var s = player.getPlayerState();
-  if (s === 1) { player.pauseVideo(); } else { player.playVideo(); }
-};
-window.btvSeek = function (delta) {
-  if (!player || !player.getCurrentTime) return;
-  var t = player.getCurrentTime() + delta;
-  player.seekTo(t < 0 ? 0 : t, true);
-};
-</script>
-</body></html>
-""".trimIndent()
-
-/** YouTube's error codes, in words he can act on. */
-private fun explain(code: String): String = when (code.trim()) {
-    "2" -> "The video id was rejected (2)."
-    "5" -> "The player could not play this in HTML5 (5)."
-    "100" -> "This video does not exist or is private (100)."
-    "101", "150" -> "The owner does not allow this video to play outside YouTube (101/150)."
-    "152" -> "YouTube rejected the embed address (152)."
-    "153" -> "YouTube could not tell which app is playing the video (153)."
-    else -> "YouTube error $code"
 }
