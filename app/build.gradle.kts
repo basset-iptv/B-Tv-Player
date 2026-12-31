@@ -17,8 +17,8 @@ android {
         applicationId = "com.btvplayer.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 40
-        versionName = "1.8.6"
+        versionCode = 41
+        versionName = "1.8.7"
         vectorDrawables {
             useSupportLibrary = true
         }

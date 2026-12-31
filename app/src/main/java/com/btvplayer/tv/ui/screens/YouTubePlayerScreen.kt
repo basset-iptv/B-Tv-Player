@@ -3,6 +3,7 @@ package com.btvplayer.tv.ui.screens
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -42,12 +46,18 @@ import com.btvplayer.tv.ui.components.GlassPillButton
 import com.btvplayer.tv.ui.theme.GlassSurface
 import com.btvplayer.tv.ui.theme.LiquidPalette
 import com.btvplayer.tv.youtube.YtVideo
+import kotlinx.coroutines.delay
 
 /**
- * YouTube playback. YouTube now refuses direct stream requests from third-party clients (it asks
- * for a bot check even on a home connection), so the video plays through the official embedded
- * player inside our own app: the picture never leaves B-Tv-Player, and the remote drives it through
- * the player's own API rather than us pretending to have a stream.
+ * YouTube playback, through YouTube's own official embedded player and nothing else.
+ *
+ * The page is YouTube's embed page, opened as the page itself rather than inside a wrapper document
+ * we write: YouTube then lays out and sizes its own player, so there is no sizing race for us to
+ * lose. We send our app id as the referer, which is what the embed requires of an app client, and
+ * we drive the player element the page itself exposes.
+ *
+ * YouTube's own chrome is hidden and replaced by a bar of ours, so the title and the progress are
+ * shown once rather than twice.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -56,32 +66,39 @@ fun YouTubePlayerScreen(
     onBack: () -> Unit
 ) {
     var errorText by remember { mutableStateOf<String?>(null) }
-    var paused by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var diag by remember { mutableStateOf("player: waiting") }
-    var viewSize by remember { mutableStateOf("view=?") }
 
-    // Focus has to sit inside this screen or the remote's keys go nowhere: the WebView itself is not
-    // focusable, so the Back control is the anchor, and Back leaves the player and nothing else.
+    var positionMs by remember { mutableStateOf(0L) }
+    var durationMs by remember { mutableStateOf(0L) }
+    var playing by remember { mutableStateOf(true) }
+    var started by remember { mutableStateOf(false) }
+
+    // Controls show on any key press, and DOWN keeps them up until UP.
+    var pinned by remember { mutableStateOf(false) }
+    var shownAt by remember { mutableStateOf(0L) }
+    var now by remember { mutableStateOf(0L) }
+    val controlsVisible = pinned || now - shownAt < 4_000
+
     val anchor = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         repeat(20) {
             if (runCatching { anchor.requestFocus() }.isSuccess) return@LaunchedEffect
-            kotlinx.coroutines.delay(30)
+            delay(30)
         }
     }
     BackHandler(enabled = true) { onBack() }
 
-    // One line of evidence for the own-player route: ask YouTube for the stream itself and say what
-    // it answered. No playback is built on it yet.
-    var nativeProbe by remember(video.id) { mutableStateOf("native=?") }
-    LaunchedEffect(video.id) {
-        nativeProbe = runCatching { com.btvplayer.tv.youtube.YouTubeClient.probe(video.id) }
-            .getOrElse { "native=err" }
+    fun js(code: String) {
+        runCatching { webView?.evaluateJavascript(code, null) }
     }
 
-    fun run(js: String) {
-        runCatching { webView?.evaluateJavascript(js, null) }
+    // One ticker drives both the clock that hides the controls and the progress we read back.
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            js(READ_JS)
+            delay(500)
+        }
     }
 
     Box(
@@ -90,23 +107,28 @@ fun YouTubePlayerScreen(
             .background(Color.Black)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                shownAt = System.currentTimeMillis()
                 when (event.key) {
                     Key.DirectionCenter, Key.Enter -> {
-                        run("window.btvToggle && window.btvToggle();")
-                        paused = !paused
+                        js(TOGGLE_JS)
                         true
                     }
                     Key.DirectionRight -> {
-                        run("window.btvSeek && window.btvSeek(10);")
+                        js(seekJs(10))
                         true
                     }
                     Key.DirectionLeft -> {
-                        run("window.btvSeek && window.btvSeek(-10);")
+                        js(seekJs(-10))
                         true
                     }
-                    // Up and down are swallowed too: the player owns every direction key, so focus
-                    // cannot step out of this screen into anything drawn behind it.
-                    Key.DirectionUp, Key.DirectionDown -> true
+                    Key.DirectionDown -> {
+                        pinned = true
+                        true
+                    }
+                    Key.DirectionUp -> {
+                        pinned = false
+                        true
+                    }
                     else -> false
                 }
             }
@@ -116,13 +138,6 @@ fun YouTubePlayerScreen(
             factory = { ctx ->
                 WebView(ctx).apply {
                     setBackgroundColor(AndroidColor.BLACK)
-                    layoutParams = android.view.ViewGroup.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                        viewSize = "view=" + v.width + "x" + v.height
-                    }
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.mediaPlaybackRequiresUserGesture = false
@@ -131,80 +146,117 @@ fun YouTubePlayerScreen(
                     isFocusable = false
                     isFocusableInTouchMode = false
                     descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    // HTML5 video in a WebView needs a chrome client on several OEM builds, or the
+                    // media pipeline never gets a surface to draw on.
+                    webChromeClient = WebChromeClient()
+                    // Their chrome stays exactly as YouTube draws it; ours steps out of its way.
                     webViewClient = WebViewClient()
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
-                            fun onError(code: String) {
-                                errorText = explain(code)
+                            fun onProgress(posMs: Long, durMs: Long, state: Int) {
+                                positionMs = posMs
+                                durationMs = durMs
+                                playing = state == 1
+                                if (state == 1) started = true
                             }
 
                             @JavascriptInterface
-                            fun onState(state: String) {
-                                paused = state == "2" || state == "0"
-                            }
-
-                            @JavascriptInterface
-                            fun onDiag(text: String) {
-                                diag = text
+                            fun onError(text: String) {
+                                errorText = explain(text)
                             }
                         },
                         "BtvBridge"
                     )
-                    loadDataWithBaseURL(
-                        EMBED_BASE,
-                        embedHtml(video.id),
-                        "text/html",
-                        "utf-8",
-                        null
-                    )
+                    // A top level embed navigation carries no referer of its own, and YouTube then
+                    // answers 152; the header is what identifies the app that is embedding.
+                    loadUrl(embedUrl(video.id), mapOf("Referer" to "$EMBED_ORIGIN/"))
                     webView = this
                 }
             }
         )
 
-        // Header: what is playing, and the way out.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassPillButton(
-                label = "Back",
-                onClick = onBack,
-                modifier = Modifier.focusRequester(anchor)
-            )
-            Column(modifier = Modifier.width(520.dp)) {
-                Text(
-                    text = video.title,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        // Our title and Back step out once the video is playing, so they never sit on top of
+        // YouTube's own title; DOWN brings them back.
+        if (!started || pinned) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassPillButton(
+                    label = "Back",
+                    onClick = onBack,
+                    modifier = Modifier.focusRequester(anchor)
                 )
-                Text(
-                    text = video.channel,
-                    color = LiquidPalette.TextSecondary,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(modifier = Modifier.width(620.dp)) {
+                    Text(
+                        text = video.title,
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = video.channel,
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
-        // Temporary: while the picture is being chased, the corner says what the player actually
-        // reports (its state, the box it got, and the decoded video size), so a photo is evidence.
-        Text(
-            text = viewSize + "  " + diag + "  " + nativeProbe,
-            color = Color(0xFF9FB0C7),
-            fontSize = 10.sp,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(12.dp)
-        )
+        if (controlsVisible) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (playing) "OK pause    ◀ 10s    ▶ 10s    DOWN controls" else "OK play    ◀ 10s    ▶ 10s    DOWN controls",
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        text = clock(positionMs) + "  /  " + clock(durationMs),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                // Progress bar, drawn by us so it is visible whenever the controls are.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color(0x55FFFFFF))
+                ) {
+                    val fraction = if (durationMs > 0) {
+                        (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(LiquidPalette.GoldAccent)
+                    )
+                }
+            }
+        }
 
         errorText?.let { msg ->
             GlassSurface(
@@ -212,9 +264,10 @@ fun YouTubePlayerScreen(
                 strong = true,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(24.dp)
+                    .padding(bottom = 28.dp)
+                    .width(560.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "YouTube refused this video",
                         color = Color.White,
@@ -229,83 +282,54 @@ fun YouTubePlayerScreen(
 }
 
 /**
- * The address the player page is loaded under, and the referer YouTube sees.
- *
- * It must NOT be youtube.com: a page claiming to be youtube.com that embeds a youtube.com iframe
- * is rejected as an invalid embed context, which the player reports as "Error 152" on a black
- * screen for every video. YouTube requires clients of the embedded player to identify themselves
- * through the referer, so we use our own app id as the origin, which is what a normal embedding
- * site would send.
+ * The address the player page is loaded under, and the referer YouTube sees. It must not be
+ * youtube.com: a page claiming to be youtube.com that embeds a youtube.com player is rejected as an
+ * invalid embed context (error 152). Our own app id is what a normal embedding site would send.
  */
 private const val EMBED_ORIGIN = "https://com.btvplayer.tv"
-private const val EMBED_BASE = "https://com.btvplayer.tv/"
 
-/** The embedded player, driven by our own keys through the IFrame API. */
-private fun embedHtml(videoId: String): String = """
-<!DOCTYPE html>
-<html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  html,body{margin:0;padding:0;background:#000;width:100vw;height:100vh;overflow:hidden}
-  #player{position:absolute;top:0;left:0;width:100vw;height:100vh}
-</style></head>
-<body>
-<div id="player"></div>
-<script src="https://www.youtube.com/iframe_api"></script>
-<script>
-var player = null;
-function onYouTubeIframeAPIReady() {
-  player = new YT.Player('player', {
-    videoId: '$videoId',
-    playerVars: {
-      autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3,
-      origin: '$EMBED_ORIGIN', widget_referrer: '$EMBED_ORIGIN'
-    },
-    events: {
-      'onReady': function (e) {
-        try { e.target.setSize(window.innerWidth, window.innerHeight); } catch (err) {}
-        e.target.playVideo();
-      },
-      'onStateChange': function (e) { try { BtvBridge.onState('' + e.data); } catch (err) {} },
-      'onError': function (e) { try { BtvBridge.onError('' + e.data); } catch (err) {} }
-    }
-  });
+private fun embedUrl(videoId: String): String =
+    "https://www.youtube.com/embed/$videoId" +
+        "?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3" +
+        "&enablejsapi=1&origin=$EMBED_ORIGIN"
+
+private const val PLAYER = "document.getElementById('movie_player')"
+
+private const val TOGGLE_JS =
+    "(function(){var p=$PLAYER;if(!p)return;var s=p.getPlayerState?p.getPlayerState():-1;" +
+        "if(s===1){p.pauseVideo();}else{p.playVideo();}})()"
+
+private fun seekJs(delta: Int): String =
+    "(function(){var p=$PLAYER;if(!p||!p.getCurrentTime)return;var t=p.getCurrentTime()+($delta);" +
+        "if(t<0)t=0;p.seekTo(t,true);})()"
+
+/** Reads the player's clock and state back into Compose so our bar can show them. */
+private const val READ_JS =
+    "(function(){var p=$PLAYER;if(!p)return;" +
+        "var t=p.getCurrentTime?p.getCurrentTime():0;var d=p.getDuration?p.getDuration():0;" +
+        "var s=p.getPlayerState?p.getPlayerState():-1;" +
+        "BtvBridge.onProgress(Math.round(t*1000),Math.round(d*1000),s);" +
+        "var e=document.querySelector('.ytp-error');if(e&&e.innerText){BtvBridge.onError(e.innerText);}})()"
+
+private fun clock(ms: Long): String {
+    if (ms <= 0) return "0:00"
+    val total = ms / 1000
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
-window.addEventListener('resize', function () {
-  try { if (player && player.setSize) player.setSize(window.innerWidth, window.innerHeight); } catch (err) {}
-});
-setInterval(function () {
-  try {
-    var el = document.getElementById('player');
-    var v = document.querySelector('video');
-    var st = (player && player.getPlayerState) ? player.getPlayerState() : 'none';
-    var msg = 'state=' + st + ' win=' + window.innerWidth + 'x' + window.innerHeight +
-      ' box=' + el.clientWidth + 'x' + el.clientHeight +
-      ' video=' + (v ? (v.videoWidth + 'x' + v.videoHeight) : 'none') +
-      ' frame=' + (v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : '?');
-    BtvBridge.onDiag(msg);
-  } catch (err) {}
-}, 1000);
-window.btvToggle = function () {
-  if (!player || !player.getPlayerState) return;
-  var s = player.getPlayerState();
-  if (s === 1) { player.pauseVideo(); } else { player.playVideo(); }
-};
-window.btvSeek = function (delta) {
-  if (!player || !player.getCurrentTime) return;
-  var t = player.getCurrentTime() + delta;
-  player.seekTo(t < 0 ? 0 : t, true);
-};
-</script>
-</body></html>
-""".trimIndent()
 
-/** YouTube's error codes, in words he can act on. */
-private fun explain(code: String): String = when (code.trim()) {
-    "2" -> "The video id was rejected (2)."
-    "5" -> "The player could not play this in HTML5 (5)."
-    "100" -> "This video does not exist or is private (100)."
-    "101", "150" -> "The owner does not allow this video to play outside YouTube (101/150)."
-    "152" -> "YouTube rejected the embed address (152)."
-    "153" -> "YouTube could not tell which app is playing the video (153)."
-    else -> "YouTube error $code"
+/** YouTube's own words for a refused video, in a sentence he can act on. */
+private fun explain(text: String): String {
+    val code = Regex("\\d{2,3}").find(text)?.value ?: ""
+    return when (code) {
+        "2" -> "The video id was rejected (2)."
+        "5" -> "The player could not play this in HTML5 (5)."
+        "100" -> "This video does not exist or is private (100)."
+        "101", "150" -> "The owner does not allow this video to play outside YouTube (101/150)."
+        "152" -> "YouTube rejected the embed address (152)."
+        "153" -> "YouTube could not tell which app is playing the video (153)."
+        else -> text.replace(Regex("\\s+"), " ").trim().take(120)
+    }
 }
