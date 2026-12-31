@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -43,13 +46,18 @@ import com.btvplayer.tv.ui.components.GlassPillButton
 import com.btvplayer.tv.ui.theme.GlassSurface
 import com.btvplayer.tv.ui.theme.LiquidPalette
 import com.btvplayer.tv.youtube.YtVideo
+import kotlinx.coroutines.delay
 
 /**
  * YouTube playback, through YouTube's own official embedded player and nothing else.
  *
  * The page is YouTube's embed page, opened as the page itself rather than inside a wrapper document
- * we write. The wrapper was where a zero-height player box came from, and YouTube's own page lays
- * its player out. We only drive it: the remote calls the player element the page itself exposes.
+ * we write: YouTube then lays out and sizes its own player, so there is no sizing race for us to
+ * lose. We send our app id as the referer, which is what the embed requires of an app client, and
+ * we drive the player element the page itself exposes.
+ *
+ * YouTube's own chrome is hidden and replaced by a bar of ours, so the title and the progress are
+ * shown once rather than twice.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -59,16 +67,22 @@ fun YouTubePlayerScreen(
 ) {
     var errorText by remember { mutableStateOf<String?>(null) }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var diag by remember { mutableStateOf("waiting") }
-    var viewSize by remember { mutableStateOf("view=?") }
 
-    // Focus has to sit inside this screen or the remote's keys go nowhere: the WebView is not
-    // focusable, so the Back control is the anchor, and Back leaves the player and nothing else.
+    var positionMs by remember { mutableStateOf(0L) }
+    var durationMs by remember { mutableStateOf(0L) }
+    var playing by remember { mutableStateOf(true) }
+
+    // Controls show on any key press, and DOWN keeps them up until UP.
+    var pinned by remember { mutableStateOf(false) }
+    var shownAt by remember { mutableStateOf(0L) }
+    var now by remember { mutableStateOf(0L) }
+    val controlsVisible = pinned || now - shownAt < 4_000
+
     val anchor = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         repeat(20) {
             if (runCatching { anchor.requestFocus() }.isSuccess) return@LaunchedEffect
-            kotlinx.coroutines.delay(30)
+            delay(30)
         }
     }
     BackHandler(enabled = true) { onBack() }
@@ -77,12 +91,22 @@ fun YouTubePlayerScreen(
         runCatching { webView?.evaluateJavascript(code, null) }
     }
 
+    // One ticker drives both the clock that hides the controls and the progress we read back.
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            js(READ_JS)
+            delay(500)
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                shownAt = System.currentTimeMillis()
                 when (event.key) {
                     Key.DirectionCenter, Key.Enter -> {
                         js(TOGGLE_JS)
@@ -96,9 +120,14 @@ fun YouTubePlayerScreen(
                         js(seekJs(-10))
                         true
                     }
-                    // Up and down are swallowed too: the player owns every direction key, so focus
-                    // cannot step out of this screen into anything drawn behind it.
-                    Key.DirectionUp, Key.DirectionDown -> true
+                    Key.DirectionDown -> {
+                        pinned = true
+                        true
+                    }
+                    Key.DirectionUp -> {
+                        pinned = false
+                        true
+                    }
                     else -> false
                 }
             }
@@ -108,9 +137,6 @@ fun YouTubePlayerScreen(
             factory = { ctx ->
                 WebView(ctx).apply {
                     setBackgroundColor(AndroidColor.BLACK)
-                    addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                        viewSize = "view=" + v.width + "x" + v.height
-                    }
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.mediaPlaybackRequiresUserGesture = false
@@ -124,14 +150,18 @@ fun YouTubePlayerScreen(
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, url: String?) {
-                            view?.evaluateJavascript(PROBE_JS, null)
+                            // YouTube draws its own title bar and gradient; ours is above it, so
+                            // hide theirs instead of stacking two.
+                            view?.evaluateJavascript(HIDE_YOUTUBE_CHROME_JS, null)
                         }
                     }
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
-                            fun onDiag(text: String) {
-                                diag = text
+                            fun onProgress(posMs: Long, durMs: Long, state: Int) {
+                                positionMs = posMs
+                                durationMs = durMs
+                                playing = state == 1
                             }
 
                             @JavascriptInterface
@@ -141,54 +171,94 @@ fun YouTubePlayerScreen(
                         },
                         "BtvBridge"
                     )
-                    loadUrl(embedUrl(video.id))
+                    // A top level embed navigation carries no referer of its own, and YouTube then
+                    // answers 152; the header is what identifies the app that is embedding.
+                    loadUrl(embedUrl(video.id), mapOf("Referer" to "$EMBED_ORIGIN/"))
                     webView = this
                 }
             }
         )
 
-        // Header: what is playing, and the way out.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassPillButton(
-                label = "Back",
-                onClick = onBack,
-                modifier = Modifier.focusRequester(anchor)
-            )
-            Column(modifier = Modifier.width(520.dp)) {
-                Text(
-                    text = video.title,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        // Header: what is playing, and the way out. Shown with the controls.
+        if (controlsVisible) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassPillButton(
+                    label = "Back",
+                    onClick = onBack,
+                    modifier = Modifier.focusRequester(anchor)
                 )
-                Text(
-                    text = video.channel,
-                    color = LiquidPalette.TextSecondary,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(modifier = Modifier.width(620.dp)) {
+                    Text(
+                        text = video.title,
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = video.channel,
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
-        // Temporary: what the player actually reports (its state, the box it got, the decoded video
-        // and any error text), so a photo of the screen is evidence rather than a guess.
-        Text(
-            text = viewSize + "  " + diag,
-            color = Color(0xFF9FB0C7),
-            fontSize = 10.sp,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(12.dp)
-        )
+        if (controlsVisible) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = clock(positionMs) + "  /  " + clock(durationMs),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (playing) "OK pause    ◀ 10s    ▶ 10s    UP hide" else "OK play    ◀ 10s    ▶ 10s    UP hide",
+                        color = LiquidPalette.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+                // Progress bar, drawn by us so it is visible whenever the controls are.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color(0x55FFFFFF))
+                ) {
+                    val fraction = if (durationMs > 0) {
+                        (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(LiquidPalette.GoldAccent)
+                    )
+                }
+            }
+        }
 
         errorText?.let { msg ->
             GlassSurface(
@@ -234,26 +304,29 @@ private fun seekJs(delta: Int): String =
     "(function(){var p=$PLAYER;if(!p||!p.getCurrentTime)return;var t=p.getCurrentTime()+($delta);" +
         "if(t<0)t=0;p.seekTo(t,true);})()"
 
-/** Reports the player's own numbers so a black screen can be diagnosed from one photo. */
-private const val PROBE_JS = """
-(function(){
-  if (window.__btvProbe) return;
-  window.__btvProbe = setInterval(function(){
-    try {
-      var p = document.getElementById('movie_player');
-      if (!p) { BtvBridge.onDiag('no-player'); return; }
-      var v = document.querySelector('video');
-      var st = p.getPlayerState ? p.getPlayerState() : -1;
-      var msg = 'state=' + st + ' box=' + p.clientWidth + 'x' + p.clientHeight +
-        ' video=' + (v ? (v.videoWidth + 'x' + v.videoHeight) : 'none') +
-        ' frame=' + (v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : '?');
-      BtvBridge.onDiag(msg);
-      var err = document.querySelector('.ytp-error');
-      if (err && err.innerText) BtvBridge.onError(err.innerText);
-    } catch (e) {}
-  }, 1500);
-})();
-"""
+/** Reads the player's clock and state back into Compose so our bar can show them. */
+private const val READ_JS =
+    "(function(){var p=$PLAYER;if(!p)return;" +
+        "var t=p.getCurrentTime?p.getCurrentTime():0;var d=p.getDuration?p.getDuration():0;" +
+        "var s=p.getPlayerState?p.getPlayerState():-1;" +
+        "BtvBridge.onProgress(Math.round(t*1000),Math.round(d*1000),s);" +
+        "var e=document.querySelector('.ytp-error');if(e&&e.innerText){BtvBridge.onError(e.innerText);}})()"
+
+/** YouTube's own top chrome would sit under ours, so it is hidden rather than stacked. */
+private const val HIDE_YOUTUBE_CHROME_JS =
+    "(function(){var s=document.createElement('style');" +
+        "s.innerHTML='.ytp-chrome-top,.ytp-gradient-top,.ytp-pause-overlay,.ytp-title,.ytp-share-button," +
+        ".ytp-watch-later-button,.ytp-cards-teaser,.ytp-ce-element{display:none !important}';" +
+        "document.head.appendChild(s);})()"
+
+private fun clock(ms: Long): String {
+    if (ms <= 0) return "0:00"
+    val total = ms / 1000
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
 
 /** YouTube's own words for a refused video, in a sentence he can act on. */
 private fun explain(text: String): String {
