@@ -1,8 +1,9 @@
 {
-  "versionCode": 40,
-  "versionName": "1.8.6",
+  "versionCode": 41,
+  "versionName": "1.8.7",
   "apkUrl": "https://github.com/basset-iptv/B-Tv-Player/releases/latest/download/B-Tv-Player.apk",
-  "sha256": "e653961da526c0832dfcdbf3694c1ddf05c9c1fb36f3829afb65d03de1250687",
+  "sha256": "45dc05723b69152c25c085bc9924e6c3d2ee64d363b35a64e49e03a5aac936af",
   "changelogAr": "تحديث ١.٨.٦: المشغل بقى بياخد ارتفاع الشاشة كامل، وكان صندوق الفيديو طالع بارتفاع صفر فمكانش بيطلع صورة. والسطر التشخيصي بقى بيقول مقاس المشغل ومقاس النافذة.",
-  "changelogEn": "1.8.6: the player now takes the full screen height; the video box was coming out zero pixels tall, which is why no picture appeared. The diagnostic line now reports the view size and the page viewport too."
+  "changelogEn": "1.8.6: the player now takes the full screen height; the video box was coming out zero pixels tall, which is why no picture appeared. The diagnostic line now reports the view size and the page viewport too.",
+  "notes": "يوتيوب بتبويبات كاملة (الرئيسية، الاشتراكات، القنوات، السجل، كرة القدم، حسابي) وتسجيل دخول Google بالـ QR، وإعدادات مشغل (سرعة، جودة، ترجمة، صوت) وشريط تقدم تحت."
 }
