@@ -140,6 +140,43 @@ object YouTubeClient {
 
     private const val HOME_LIMIT = 24
 
+    /** Football tab: real searches, merged round-robin like Home. */
+    suspend fun football(): List<YtVideo> = withContext(Dispatchers.IO) {
+        val queries = listOf("أهداف مباريات اليوم", "ملخص مباراة", "football highlights today", "الدوري المصري أهداف")
+        val attempts = coroutineScope {
+            queries.map { q -> async { runCatching { search(q) } } }.awaitAll()
+        }
+        val lists = attempts.mapNotNull { it.getOrNull() }.filter { it.isNotEmpty() }
+        if (lists.isEmpty()) {
+            val reason = attempts.firstNotNullOfOrNull { it.exceptionOrNull()?.message }
+            throw IllegalStateException(reason ?: "YouTube did not answer")
+        }
+        val merged = LinkedHashMap<String, YtVideo>()
+        var index = 0
+        while (merged.size < HOME_LIMIT && lists.any { it.size > index }) {
+            lists.forEach { list ->
+                if (list.size > index) {
+                    val video = list[index]
+                    if (!merged.containsKey(video.id)) merged[video.id] = video
+                }
+            }
+            index++
+        }
+        merged.values.toList()
+    }
+
+    /** Latest videos from several channels (Subscriptions tab), newest channels first. */
+    suspend fun channelsVideos(channelIds: List<String>): List<YtVideo> = withContext(Dispatchers.IO) {
+        val attempts = coroutineScope {
+            channelIds.take(12).map { id -> async { runCatching { channel(id).second } } }.awaitAll()
+        }
+        val merged = LinkedHashMap<String, YtVideo>()
+        attempts.mapNotNull { it.getOrNull() }.forEach { list ->
+            list.take(6).forEach { video -> if (!merged.containsKey(video.id)) merged[video.id] = video }
+        }
+        merged.values.toList()
+    }
+
     suspend fun search(query: String): List<YtVideo> = withContext(Dispatchers.IO) {
         val body = JSONObject()
             .put("context", clientContext())

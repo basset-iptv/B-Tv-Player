@@ -73,11 +73,26 @@ fun YouTubePlayerScreen(
     var playing by remember { mutableStateOf(true) }
     var started by remember { mutableStateOf(false) }
 
-    // Controls show on any key press, and DOWN keeps them up until UP.
-    var pinned by remember { mutableStateOf(false) }
-    var shownAt by remember { mutableStateOf(0L) }
-    var now by remember { mutableStateOf(0L) }
-    val controlsVisible = pinned || now - shownAt < 4_000
+    // Controls (progress bar + settings button) show on any key press and at the start.
+    // DOWN or MENU opens the player-settings panel and pins everything until it is closed.
+    var settingsOpen by remember { mutableStateOf(false) }
+    var shownAt by remember { mutableStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    val controlsVisible = settingsOpen || now - shownAt < 5_000
+    var speed by remember { mutableStateOf(1f) }
+    var muted by remember { mutableStateOf(false) }
+    var captionsOn by remember { mutableStateOf(false) }
+    var qualities by remember { mutableStateOf<List<String>>(emptyList()) }
+    var qualityLabel by remember { mutableStateOf("auto") }
+    val settingsFocus = remember { FocusRequester() }
+    LaunchedEffect(settingsOpen) {
+        if (settingsOpen) {
+            repeat(20) {
+                if (runCatching { settingsFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+                delay(30)
+            }
+        }
+    }
 
     val anchor = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -86,7 +101,12 @@ fun YouTubePlayerScreen(
             delay(30)
         }
     }
-    BackHandler(enabled = true) { onBack() }
+    BackHandler(enabled = true) {
+        if (settingsOpen) {
+            settingsOpen = false
+            shownAt = System.currentTimeMillis()
+        } else onBack()
+    }
 
     fun js(code: String) {
         runCatching { webView?.evaluateJavascript(code, null) }
@@ -108,6 +128,8 @@ fun YouTubePlayerScreen(
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 shownAt = System.currentTimeMillis()
+                // While the settings panel is open the arrows belong to its buttons.
+                if (settingsOpen) return@onPreviewKeyEvent false
                 when (event.key) {
                     Key.DirectionCenter, Key.Enter -> {
                         js(TOGGLE_JS)
@@ -121,12 +143,12 @@ fun YouTubePlayerScreen(
                         js(seekJs(-10))
                         true
                     }
-                    Key.DirectionDown -> {
-                        pinned = true
+                    Key.DirectionDown, Key.Menu -> {
+                        settingsOpen = true
                         true
                     }
                     Key.DirectionUp -> {
-                        pinned = false
+                        shownAt = System.currentTimeMillis()
                         true
                     }
                     else -> false
@@ -162,6 +184,15 @@ fun YouTubePlayerScreen(
                             }
 
                             @JavascriptInterface
+                            fun onSettings(qualitiesCsv: String, rate: Float, isMuted: Boolean) {
+                                if (qualitiesCsv.isNotBlank()) {
+                                    qualities = qualitiesCsv.split(",").filter { it.isNotBlank() }
+                                }
+                                speed = rate
+                                muted = isMuted
+                            }
+
+                            @JavascriptInterface
                             fun onError(text: String) {
                                 errorText = explain(text)
                             }
@@ -178,7 +209,7 @@ fun YouTubePlayerScreen(
 
         // Our title and Back step out once the video is playing, so they never sit on top of
         // YouTube's own title; DOWN brings them back.
-        if (!started || pinned) {
+        if (!started || controlsVisible) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -214,9 +245,10 @@ fun YouTubePlayerScreen(
         if (controlsVisible) {
             Column(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
+                    .background(Color(0xCC0B1220))
+                    .padding(horizontal = 22.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
@@ -225,23 +257,23 @@ fun YouTubePlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (playing) "OK pause    ◀ 10s    ▶ 10s    DOWN controls" else "OK play    ◀ 10s    ▶ 10s    DOWN controls",
+                        text = clock(positionMs) + "  /  " + clock(durationMs),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "OK play/pause    \u25C0 10s    \u25B6 10s    \u25BC / MENU settings",
                         color = LiquidPalette.TextSecondary,
                         fontSize = 11.sp
                     )
-                    Text(
-                        text = clock(positionMs) + "  /  " + clock(durationMs),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
                 }
-                // Progress bar, drawn by us so it is visible whenever the controls are.
+                // Progress bar, drawn by us at the bottom so it is visible whenever controls are.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
                         .background(Color(0x55FFFFFF))
                 ) {
                     val fraction = if (durationMs > 0) {
@@ -251,9 +283,74 @@ fun YouTubePlayerScreen(
                         modifier = Modifier
                             .fillMaxWidth(fraction)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .background(LiquidPalette.GoldAccent)
                     )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassPillButton(
+                        label = if (playing) "\u23F8 Pause" else "\u25B6 Play",
+                        onClick = { js(TOGGLE_JS) }
+                    )
+                    GlassPillButton(label = "\u25C0\u25C0 10s", onClick = { js(seekJs(-10)) })
+                    GlassPillButton(label = "10s \u25B6\u25B6", onClick = { js(seekJs(10)) })
+                    GlassPillButton(
+                        label = "\u2699 Settings",
+                        primary = settingsOpen,
+                        onClick = { settingsOpen = !settingsOpen }
+                    )
+                }
+                if (settingsOpen) {
+                    // Player settings panel: every row really drives the embedded player.
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlassPillButton(
+                                label = "Speed: " + speed + "x",
+                                modifier = Modifier.focusRequester(settingsFocus),
+                                onClick = {
+                                    val next = when (speed) {
+                                        1f -> 1.25f
+                                        1.25f -> 1.5f
+                                        1.5f -> 2f
+                                        2f -> 0.5f
+                                        else -> 1f
+                                    }
+                                    speed = next
+                                    js(speedJs(next))
+                                }
+                            )
+                            GlassPillButton(
+                                label = "Quality: " + qualityLabel,
+                                onClick = {
+                                    val options = listOf("auto") + qualities
+                                    val next = options[(options.indexOf(qualityLabel) + 1) % options.size]
+                                    qualityLabel = next
+                                    js(qualityJs(next))
+                                }
+                            )
+                            GlassPillButton(
+                                label = if (captionsOn) "Captions: on" else "Captions: off",
+                                onClick = {
+                                    captionsOn = !captionsOn
+                                    js(captionsJs(captionsOn))
+                                }
+                            )
+                            GlassPillButton(
+                                label = if (muted) "Sound: muted" else "Sound: on",
+                                onClick = {
+                                    muted = !muted
+                                    js(muteJs(muted))
+                                }
+                            )
+                            GlassPillButton(
+                                label = "Close settings",
+                                onClick = {
+                                    settingsOpen = false
+                                    shownAt = System.currentTimeMillis()
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -309,7 +406,32 @@ private const val READ_JS =
         "var t=p.getCurrentTime?p.getCurrentTime():0;var d=p.getDuration?p.getDuration():0;" +
         "var s=p.getPlayerState?p.getPlayerState():-1;" +
         "BtvBridge.onProgress(Math.round(t*1000),Math.round(d*1000),s);" +
+        "var q=p.getAvailableQualityLevels?p.getAvailableQualityLevels():[];" +
+        "BtvBridge.onSettings(q.join(','),p.getPlaybackRate?p.getPlaybackRate():1,p.isMuted?p.isMuted():false);" +
         "var e=document.querySelector('.ytp-error');if(e&&e.innerText){BtvBridge.onError(e.innerText);}})()"
+
+private fun speedJs(rate: Float): String =
+    "(function(){var p=$PLAYER;if(p&&p.setPlaybackRate)p.setPlaybackRate($rate);})()"
+
+private fun qualityJs(quality: String): String =
+    if (quality == "auto") {
+        "(function(){var p=$PLAYER;if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange('tiny','highres');})()"
+    } else {
+        "(function(){var p=$PLAYER;if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange('$quality','$quality');" +
+            "if(p&&p.setPlaybackQuality)p.setPlaybackQuality('$quality');})()"
+    }
+
+private fun captionsJs(on: Boolean): String =
+    if (on) {
+        "(function(){var p=$PLAYER;if(!p)return;if(p.loadModule)p.loadModule('captions');" +
+            "if(p.setOption)p.setOption('captions','track',{});})()"
+    } else {
+        "(function(){var p=$PLAYER;if(p&&p.unloadModule)p.unloadModule('captions');})()"
+    }
+
+private fun muteJs(mute: Boolean): String =
+    if (mute) "(function(){var p=$PLAYER;if(p&&p.mute)p.mute();})()"
+    else "(function(){var p=$PLAYER;if(p&&p.unMute)p.unMute();})()"
 
 private fun clock(ms: Long): String {
     if (ms <= 0) return "0:00"

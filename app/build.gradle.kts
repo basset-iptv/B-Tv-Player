@@ -22,6 +22,10 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        // Google OAuth (TV / limited-input client) for YouTube QR sign-in. Supplied by CI
+        // secrets; empty in a plain local build, where the sign-in tab says so plainly.
+        buildConfigField("String", "YT_OAUTH_CLIENT_ID", "\"" + (System.getenv("YT_OAUTH_CLIENT_ID") ?: "") + "\"")
+        buildConfigField("String", "YT_OAUTH_CLIENT_SECRET", "\"" + (System.getenv("YT_OAUTH_CLIENT_SECRET") ?: "") + "\"")
         // The app ships Arabic + English only; this strips the other locales bundled by libraries.
         resourceConfigurations += listOf("ar", "en")
     }

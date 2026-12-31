@@ -2,6 +2,8 @@ package com.btvplayer.tv.data
 
 import android.content.Context
 import com.btvplayer.tv.ui.theme.ThemeKey
+import com.btvplayer.tv.youtube.YtChannel
+import com.btvplayer.tv.youtube.YtVideo
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
@@ -122,6 +124,55 @@ class LocalStore(private val context: Context) {
         return runCatching {
             gson.fromJson(catalogFile.readText(), CachedCatalog::class.java)
         }.getOrNull()
+    }
+
+    // ---- YouTube section: local history, followed channels, Google sign-in tokens ----
+
+    fun loadYtHistory(): List<YtVideo> {
+        val raw = prefs.getString("yt_history_json", null) ?: return emptyList()
+        val type = object : TypeToken<List<YtVideo>>() {}.type
+        return runCatching { gson.fromJson<List<YtVideo>>(raw, type) }.getOrDefault(emptyList())
+    }
+
+    fun recordYtHistory(video: YtVideo) {
+        val updated = (listOf(video) + loadYtHistory().filterNot { it.id == video.id }).take(60)
+        prefs.edit().putString("yt_history_json", gson.toJson(updated)).apply()
+    }
+
+    fun clearYtHistory() {
+        prefs.edit().remove("yt_history_json").apply()
+    }
+
+    fun loadYtFollowed(): List<YtChannel> {
+        val raw = prefs.getString("yt_followed_json", null) ?: return emptyList()
+        val type = object : TypeToken<List<YtChannel>>() {}.type
+        return runCatching { gson.fromJson<List<YtChannel>>(raw, type) }.getOrDefault(emptyList())
+    }
+
+    fun saveYtFollowed(list: List<YtChannel>) {
+        prefs.edit().putString("yt_followed_json", gson.toJson(list.take(100))).apply()
+    }
+
+    fun loadYtTokens(): Triple<String, String, Long> = Triple(
+        prefs.getString("yt_access_token", "").orEmpty(),
+        prefs.getString("yt_refresh_token", "").orEmpty(),
+        prefs.getLong("yt_token_expires_ms", 0L)
+    )
+
+    fun saveYtTokens(accessToken: String, refreshToken: String, expiresAtMs: Long) {
+        prefs.edit()
+            .putString("yt_access_token", accessToken)
+            .putString("yt_refresh_token", refreshToken)
+            .putLong("yt_token_expires_ms", expiresAtMs)
+            .apply()
+    }
+
+    fun clearYtTokens() {
+        prefs.edit()
+            .remove("yt_access_token")
+            .remove("yt_refresh_token")
+            .remove("yt_token_expires_ms")
+            .apply()
     }
 
     fun clearCatalog() {

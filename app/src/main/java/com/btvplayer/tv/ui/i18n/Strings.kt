@@ -132,7 +132,27 @@ data class AppStrings(
     val youtubeSearchHint: String,
     val youtubeEmpty: String,
     val youtubeFailed: String,
-    val youtubeRetry: String
+    val youtubeRetry: String,
+    val ytTabHome: String,
+    val ytTabSubscriptions: String,
+    val ytTabChannel: String,
+    val ytTabHistory: String,
+    val ytTabFootball: String,
+    val ytTabAccount: String,
+    val ytTabLogin: String,
+    val ytFollow: String,
+    val ytFollowing: String,
+    val ytClearHistory: String,
+    val ytHistoryEmpty: String,
+    val ytSubscriptionsEmpty: String,
+    val ytLoginTitle: String,
+    val ytLoginSub: String,
+    val ytLoginWaiting: String,
+    val ytLoginNotConfigured: String,
+    val ytSignedInAs: String,
+    val ytSignOut: String,
+    val ytAccountLocal: String,
+    val ytPlayerSettings: String
 )
 
 private val ArabicStrings = AppStrings(
@@ -275,7 +295,27 @@ private val ArabicStrings = AppStrings(
     youtubeSearchHint = "اكتب اسم الفيديو أو القناة",
     youtubeEmpty = "مفيش نتايج",
     youtubeFailed = "يوتيوب ماردّش",
-    youtubeRetry = "جرّب تاني"
+    youtubeRetry = "جرّب تاني",
+    ytTabHome = "الرئيسية",
+    ytTabSubscriptions = "الاشتراكات",
+    ytTabChannel = "القنوات",
+    ytTabHistory = "السجل",
+    ytTabFootball = "كرة القدم",
+    ytTabAccount = "حسابي",
+    ytTabLogin = "تسجيل الدخول",
+    ytFollow = "متابعة",
+    ytFollowing = "بتابعها ✓",
+    ytClearHistory = "مسح السجل",
+    ytHistoryEmpty = "لسه ما شفتش فيديوهات يوتيوب من هنا",
+    ytSubscriptionsEmpty = "تابع قناة من تبويب القنوات، أو سجّل دخول بحسابك",
+    ytLoginTitle = "سجّل دخول بحساب Google",
+    ytLoginSub = "امسح الـ QR بالموبايل ووافق، أو افتح google.com/device واكتب الكود",
+    ytLoginWaiting = "في انتظار الموافقة من الموبايل...",
+    ytLoginNotConfigured = "تسجيل الدخول محتاج بيانات Google OAuth (TV client) تتظبط في البناء الأول",
+    ytSignedInAs = "مسجّل دخول كـ",
+    ytSignOut = "تسجيل الخروج",
+    ytAccountLocal = "حسابك المحلي على الجهاز: السجل والقنوات اللي بتابعها",
+    ytPlayerSettings = "إعدادات المشغل"
 )
 
 private val EnglishStrings = AppStrings(
@@ -418,7 +458,27 @@ private val EnglishStrings = AppStrings(
     youtubeSearchHint = "Video or channel name",
     youtubeEmpty = "Nothing found",
     youtubeFailed = "YouTube did not answer",
-    youtubeRetry = "Try again"
+    youtubeRetry = "Try again",
+    ytTabHome = "Home",
+    ytTabSubscriptions = "Subscriptions",
+    ytTabChannel = "Channels",
+    ytTabHistory = "History",
+    ytTabFootball = "Football",
+    ytTabAccount = "My account",
+    ytTabLogin = "Sign in",
+    ytFollow = "Follow",
+    ytFollowing = "Following ✓",
+    ytClearHistory = "Clear history",
+    ytHistoryEmpty = "No YouTube videos watched here yet",
+    ytSubscriptionsEmpty = "Follow a channel from the Channels tab, or sign in with your account",
+    ytLoginTitle = "Sign in with your Google account",
+    ytLoginSub = "Scan the QR with your phone and approve, or open google.com/device and enter the code",
+    ytLoginWaiting = "Waiting for approval on your phone...",
+    ytLoginNotConfigured = "Sign-in needs Google OAuth (TV client) credentials configured in the build first",
+    ytSignedInAs = "Signed in as",
+    ytSignOut = "Sign out",
+    ytAccountLocal = "Your local account on this box: history and followed channels",
+    ytPlayerSettings = "Player settings"
 )
 
 /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
