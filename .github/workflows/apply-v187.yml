@@ -1,0 +1,30 @@
+name: Apply v1.8.7 patch (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply patch, remove patch and this workflow, commit
+        run: |
+          set -euxo pipefail
+          git config user.name "basset-iptv"
+          git config user.email "basset-iptv@users.noreply.github.com"
+          git apply --check btv-v187-youtube.patch
+          git apply btv-v187-youtube.patch
+          rm btv-v187-youtube.patch .github/workflows/apply-v187.yml
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "1.8.7: YouTube tabs, QR sign-in, player settings fix"
+          git push origin HEAD:main
+          echo "APPLIED_COMMIT=$(git rev-parse HEAD)"
