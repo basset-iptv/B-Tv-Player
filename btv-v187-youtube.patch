@@ -1,0 +1,1249 @@
+diff --git a/.github/workflows/build-apk.yml b/.github/workflows/build-apk.yml
+index c4991ce..accd479 100644
+--- a/.github/workflows/build-apk.yml
++++ b/.github/workflows/build-apk.yml
+@@ -37,6 +37,8 @@ jobs:
+           BTV_STORE_PASSWORD: ${{ secrets.BTV_STORE_PASSWORD }}
+           BTV_KEY_ALIAS: ${{ secrets.BTV_KEY_ALIAS }}
+           BTV_KEY_PASSWORD: ${{ secrets.BTV_KEY_PASSWORD }}
++          YT_OAUTH_CLIENT_ID: ${{ secrets.YT_OAUTH_CLIENT_ID }}
++          YT_OAUTH_CLIENT_SECRET: ${{ secrets.YT_OAUTH_CLIENT_SECRET }}
+         run: |
+           set -o pipefail
+           gradle assembleRelease --stacktrace 2>&1 | tee build.log || {
+@@ -51,6 +53,8 @@ jobs:
+           BTV_STORE_PASSWORD: ${{ secrets.BTV_STORE_PASSWORD }}
+           BTV_KEY_ALIAS: ${{ secrets.BTV_KEY_ALIAS }}
+           BTV_KEY_PASSWORD: ${{ secrets.BTV_KEY_PASSWORD }}
++          YT_OAUTH_CLIENT_ID: ${{ secrets.YT_OAUTH_CLIENT_ID }}
++          YT_OAUTH_CLIENT_SECRET: ${{ secrets.YT_OAUTH_CLIENT_SECRET }}
+         run: gradle assembleDebug --stacktrace
+ 
+       - name: Rename APK artifacts
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index a64d7ee..3335fcf 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -22,6 +22,10 @@ android {
+         vectorDrawables {
+             useSupportLibrary = true
+         }
++        // Google OAuth (TV / limited-input client) for YouTube QR sign-in. Supplied by CI
++        // secrets; empty in a plain local build, where the sign-in tab says so plainly.
++        buildConfigField("String", "YT_OAUTH_CLIENT_ID", "\"" + (System.getenv("YT_OAUTH_CLIENT_ID") ?: "") + "\"")
++        buildConfigField("String", "YT_OAUTH_CLIENT_SECRET", "\"" + (System.getenv("YT_OAUTH_CLIENT_SECRET") ?: "") + "\"")
+         // The app ships Arabic + English only; this strips the other locales bundled by libraries.
+         resourceConfigurations += listOf("ar", "en")
+     }
+diff --git a/app/src/main/java/com/btvplayer/tv/data/LocalStore.kt b/app/src/main/java/com/btvplayer/tv/data/LocalStore.kt
+index 659d453..3b5520a 100644
+--- a/app/src/main/java/com/btvplayer/tv/data/LocalStore.kt
++++ b/app/src/main/java/com/btvplayer/tv/data/LocalStore.kt
+@@ -2,6 +2,8 @@ package com.btvplayer.tv.data
+ 
+ import android.content.Context
+ import com.btvplayer.tv.ui.theme.ThemeKey
++import com.btvplayer.tv.youtube.YtChannel
++import com.btvplayer.tv.youtube.YtVideo
+ import com.google.gson.Gson
+ import com.google.gson.reflect.TypeToken
+ import java.io.File
+@@ -124,6 +126,55 @@ class LocalStore(private val context: Context) {
+         }.getOrNull()
+     }
+ 
++    // ---- YouTube section: local history, followed channels, Google sign-in tokens ----
++
++    fun loadYtHistory(): List<YtVideo> {
++        val raw = prefs.getString("yt_history_json", null) ?: return emptyList()
++        val type = object : TypeToken<List<YtVideo>>() {}.type
++        return runCatching { gson.fromJson<List<YtVideo>>(raw, type) }.getOrDefault(emptyList())
++    }
++
++    fun recordYtHistory(video: YtVideo) {
++        val updated = (listOf(video) + loadYtHistory().filterNot { it.id == video.id }).take(60)
++        prefs.edit().putString("yt_history_json", gson.toJson(updated)).apply()
++    }
++
++    fun clearYtHistory() {
++        prefs.edit().remove("yt_history_json").apply()
++    }
++
++    fun loadYtFollowed(): List<YtChannel> {
++        val raw = prefs.getString("yt_followed_json", null) ?: return emptyList()
++        val type = object : TypeToken<List<YtChannel>>() {}.type
++        return runCatching { gson.fromJson<List<YtChannel>>(raw, type) }.getOrDefault(emptyList())
++    }
++
++    fun saveYtFollowed(list: List<YtChannel>) {
++        prefs.edit().putString("yt_followed_json", gson.toJson(list.take(100))).apply()
++    }
++
++    fun loadYtTokens(): Triple<String, String, Long> = Triple(
++        prefs.getString("yt_access_token", "").orEmpty(),
++        prefs.getString("yt_refresh_token", "").orEmpty(),
++        prefs.getLong("yt_token_expires_ms", 0L)
++    )
++
++    fun saveYtTokens(accessToken: String, refreshToken: String, expiresAtMs: Long) {
++        prefs.edit()
++            .putString("yt_access_token", accessToken)
++            .putString("yt_refresh_token", refreshToken)
++            .putLong("yt_token_expires_ms", expiresAtMs)
++            .apply()
++    }
++
++    fun clearYtTokens() {
++        prefs.edit()
++            .remove("yt_access_token")
++            .remove("yt_refresh_token")
++            .remove("yt_token_expires_ms")
++            .apply()
++    }
++
+     fun clearCatalog() {
+         runCatching { if (catalogFile.exists()) catalogFile.delete() }
+     }
+diff --git a/app/src/main/java/com/btvplayer/tv/ui/i18n/Strings.kt b/app/src/main/java/com/btvplayer/tv/ui/i18n/Strings.kt
+index f170afd..96eac90 100644
+--- a/app/src/main/java/com/btvplayer/tv/ui/i18n/Strings.kt
++++ b/app/src/main/java/com/btvplayer/tv/ui/i18n/Strings.kt
+@@ -132,7 +132,27 @@ data class AppStrings(
+     val youtubeSearchHint: String,
+     val youtubeEmpty: String,
+     val youtubeFailed: String,
+-    val youtubeRetry: String
++    val youtubeRetry: String,
++    val ytTabHome: String,
++    val ytTabSubscriptions: String,
++    val ytTabChannel: String,
++    val ytTabHistory: String,
++    val ytTabFootball: String,
++    val ytTabAccount: String,
++    val ytTabLogin: String,
++    val ytFollow: String,
++    val ytFollowing: String,
++    val ytClearHistory: String,
++    val ytHistoryEmpty: String,
++    val ytSubscriptionsEmpty: String,
++    val ytLoginTitle: String,
++    val ytLoginSub: String,
++    val ytLoginWaiting: String,
++    val ytLoginNotConfigured: String,
++    val ytSignedInAs: String,
++    val ytSignOut: String,
++    val ytAccountLocal: String,
++    val ytPlayerSettings: String
+ )
+ 
+ private val ArabicStrings = AppStrings(
+@@ -275,7 +295,27 @@ private val ArabicStrings = AppStrings(
+     youtubeSearchHint = "اكتب اسم الفيديو أو القناة",
+     youtubeEmpty = "مفيش نتايج",
+     youtubeFailed = "يوتيوب ماردّش",
+-    youtubeRetry = "جرّب تاني"
++    youtubeRetry = "جرّب تاني",
++    ytTabHome = "الرئيسية",
++    ytTabSubscriptions = "الاشتراكات",
++    ytTabChannel = "القنوات",
++    ytTabHistory = "السجل",
++    ytTabFootball = "كرة القدم",
++    ytTabAccount = "حسابي",
++    ytTabLogin = "تسجيل الدخول",
++    ytFollow = "متابعة",
++    ytFollowing = "بتابعها ✓",
++    ytClearHistory = "مسح السجل",
++    ytHistoryEmpty = "لسه ما شفتش فيديوهات يوتيوب من هنا",
++    ytSubscriptionsEmpty = "تابع قناة من تبويب القنوات، أو سجّل دخول بحسابك",
++    ytLoginTitle = "سجّل دخول بحساب Google",
++    ytLoginSub = "امسح الـ QR بالموبايل ووافق، أو افتح google.com/device واكتب الكود",
++    ytLoginWaiting = "في انتظار الموافقة من الموبايل...",
++    ytLoginNotConfigured = "تسجيل الدخول محتاج بيانات Google OAuth (TV client) تتظبط في البناء الأول",
++    ytSignedInAs = "مسجّل دخول كـ",
++    ytSignOut = "تسجيل الخروج",
++    ytAccountLocal = "حسابك المحلي على الجهاز: السجل والقنوات اللي بتابعها",
++    ytPlayerSettings = "إعدادات المشغل"
+ )
+ 
+ private val EnglishStrings = AppStrings(
+@@ -418,7 +458,27 @@ private val EnglishStrings = AppStrings(
+     youtubeSearchHint = "Video or channel name",
+     youtubeEmpty = "Nothing found",
+     youtubeFailed = "YouTube did not answer",
+-    youtubeRetry = "Try again"
++    youtubeRetry = "Try again",
++    ytTabHome = "Home",
++    ytTabSubscriptions = "Subscriptions",
++    ytTabChannel = "Channels",
++    ytTabHistory = "History",
++    ytTabFootball = "Football",
++    ytTabAccount = "My account",
++    ytTabLogin = "Sign in",
++    ytFollow = "Follow",
++    ytFollowing = "Following ✓",
++    ytClearHistory = "Clear history",
++    ytHistoryEmpty = "No YouTube videos watched here yet",
++    ytSubscriptionsEmpty = "Follow a channel from the Channels tab, or sign in with your account",
++    ytLoginTitle = "Sign in with your Google account",
++    ytLoginSub = "Scan the QR with your phone and approve, or open google.com/device and enter the code",
++    ytLoginWaiting = "Waiting for approval on your phone...",
++    ytLoginNotConfigured = "Sign-in needs Google OAuth (TV client) credentials configured in the build first",
++    ytSignedInAs = "Signed in as",
++    ytSignOut = "Sign out",
++    ytAccountLocal = "Your local account on this box: history and followed channels",
++    ytPlayerSettings = "Player settings"
+ )
+ 
+ /** The competition label for a fixture: the cup has its own name, everything else uses its league. */
+diff --git a/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubePlayerScreen.kt b/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubePlayerScreen.kt
+index 8b0bbe7..d30023b 100644
+--- a/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubePlayerScreen.kt
++++ b/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubePlayerScreen.kt
+@@ -73,11 +73,26 @@ fun YouTubePlayerScreen(
+     var playing by remember { mutableStateOf(true) }
+     var started by remember { mutableStateOf(false) }
+ 
+-    // Controls show on any key press, and DOWN keeps them up until UP.
+-    var pinned by remember { mutableStateOf(false) }
+-    var shownAt by remember { mutableStateOf(0L) }
+-    var now by remember { mutableStateOf(0L) }
+-    val controlsVisible = pinned || now - shownAt < 4_000
++    // Controls (progress bar + settings button) show on any key press and at the start.
++    // DOWN or MENU opens the player-settings panel and pins everything until it is closed.
++    var settingsOpen by remember { mutableStateOf(false) }
++    var shownAt by remember { mutableStateOf(System.currentTimeMillis()) }
++    var now by remember { mutableStateOf(System.currentTimeMillis()) }
++    val controlsVisible = settingsOpen || now - shownAt < 5_000
++    var speed by remember { mutableStateOf(1f) }
++    var muted by remember { mutableStateOf(false) }
++    var captionsOn by remember { mutableStateOf(false) }
++    var qualities by remember { mutableStateOf<List<String>>(emptyList()) }
++    var qualityLabel by remember { mutableStateOf("auto") }
++    val settingsFocus = remember { FocusRequester() }
++    LaunchedEffect(settingsOpen) {
++        if (settingsOpen) {
++            repeat(20) {
++                if (runCatching { settingsFocus.requestFocus() }.isSuccess) return@LaunchedEffect
++                delay(30)
++            }
++        }
++    }
+ 
+     val anchor = remember { FocusRequester() }
+     LaunchedEffect(Unit) {
+@@ -86,7 +101,12 @@ fun YouTubePlayerScreen(
+             delay(30)
+         }
+     }
+-    BackHandler(enabled = true) { onBack() }
++    BackHandler(enabled = true) {
++        if (settingsOpen) {
++            settingsOpen = false
++            shownAt = System.currentTimeMillis()
++        } else onBack()
++    }
+ 
+     fun js(code: String) {
+         runCatching { webView?.evaluateJavascript(code, null) }
+@@ -108,6 +128,8 @@ fun YouTubePlayerScreen(
+             .onPreviewKeyEvent { event ->
+                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                 shownAt = System.currentTimeMillis()
++                // While the settings panel is open the arrows belong to its buttons.
++                if (settingsOpen) return@onPreviewKeyEvent false
+                 when (event.key) {
+                     Key.DirectionCenter, Key.Enter -> {
+                         js(TOGGLE_JS)
+@@ -121,12 +143,12 @@ fun YouTubePlayerScreen(
+                         js(seekJs(-10))
+                         true
+                     }
+-                    Key.DirectionDown -> {
+-                        pinned = true
++                    Key.DirectionDown, Key.Menu -> {
++                        settingsOpen = true
+                         true
+                     }
+                     Key.DirectionUp -> {
+-                        pinned = false
++                        shownAt = System.currentTimeMillis()
+                         true
+                     }
+                     else -> false
+@@ -161,6 +183,15 @@ fun YouTubePlayerScreen(
+                                 if (state == 1) started = true
+                             }
+ 
++                            @JavascriptInterface
++                            fun onSettings(qualitiesCsv: String, rate: Float, isMuted: Boolean) {
++                                if (qualitiesCsv.isNotBlank()) {
++                                    qualities = qualitiesCsv.split(",").filter { it.isNotBlank() }
++                                }
++                                speed = rate
++                                muted = isMuted
++                            }
++
+                             @JavascriptInterface
+                             fun onError(text: String) {
+                                 errorText = explain(text)
+@@ -178,7 +209,7 @@ fun YouTubePlayerScreen(
+ 
+         // Our title and Back step out once the video is playing, so they never sit on top of
+         // YouTube's own title; DOWN brings them back.
+-        if (!started || pinned) {
++        if (!started || controlsVisible) {
+             Row(
+                 modifier = Modifier
+                     .fillMaxWidth()
+@@ -214,9 +245,10 @@ fun YouTubePlayerScreen(
+         if (controlsVisible) {
+             Column(
+                 modifier = Modifier
+-                    .align(Alignment.TopCenter)
++                    .align(Alignment.BottomCenter)
+                     .fillMaxWidth()
+-                    .padding(horizontal = 22.dp, vertical = 14.dp),
++                    .background(Color(0xCC0B1220))
++                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                 verticalArrangement = Arrangement.spacedBy(8.dp)
+             ) {
+                 Row(
+@@ -224,24 +256,24 @@ fun YouTubePlayerScreen(
+                     horizontalArrangement = Arrangement.SpaceBetween,
+                     verticalAlignment = Alignment.CenterVertically
+                 ) {
+-                    Text(
+-                        text = if (playing) "OK pause    ◀ 10s    ▶ 10s    DOWN controls" else "OK play    ◀ 10s    ▶ 10s    DOWN controls",
+-                        color = LiquidPalette.TextSecondary,
+-                        fontSize = 11.sp
+-                    )
+                     Text(
+                         text = clock(positionMs) + "  /  " + clock(durationMs),
+                         color = Color.White,
+-                        fontSize = 12.sp,
++                        fontSize = 13.sp,
+                         fontWeight = FontWeight.SemiBold
+                     )
++                    Text(
++                        text = "OK play/pause    \u25C0 10s    \u25B6 10s    \u25BC / MENU settings",
++                        color = LiquidPalette.TextSecondary,
++                        fontSize = 11.sp
++                    )
+                 }
+-                // Progress bar, drawn by us so it is visible whenever the controls are.
++                // Progress bar, drawn by us at the bottom so it is visible whenever controls are.
+                 Box(
+                     modifier = Modifier
+                         .fillMaxWidth()
+-                        .height(6.dp)
+-                        .clip(RoundedCornerShape(3.dp))
++                        .height(8.dp)
++                        .clip(RoundedCornerShape(4.dp))
+                         .background(Color(0x55FFFFFF))
+                 ) {
+                     val fraction = if (durationMs > 0) {
+@@ -251,10 +283,75 @@ fun YouTubePlayerScreen(
+                         modifier = Modifier
+                             .fillMaxWidth(fraction)
+                             .fillMaxHeight()
+-                            .clip(RoundedCornerShape(3.dp))
++                            .clip(RoundedCornerShape(4.dp))
+                             .background(LiquidPalette.GoldAccent)
+                     )
+                 }
++                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                    GlassPillButton(
++                        label = if (playing) "\u23F8 Pause" else "\u25B6 Play",
++                        onClick = { js(TOGGLE_JS) }
++                    )
++                    GlassPillButton(label = "\u25C0\u25C0 10s", onClick = { js(seekJs(-10)) })
++                    GlassPillButton(label = "10s \u25B6\u25B6", onClick = { js(seekJs(10)) })
++                    GlassPillButton(
++                        label = "\u2699 Settings",
++                        primary = settingsOpen,
++                        onClick = { settingsOpen = !settingsOpen }
++                    )
++                }
++                if (settingsOpen) {
++                    // Player settings panel: every row really drives the embedded player.
++                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                            GlassPillButton(
++                                label = "Speed: " + speed + "x",
++                                modifier = Modifier.focusRequester(settingsFocus),
++                                onClick = {
++                                    val next = when (speed) {
++                                        1f -> 1.25f
++                                        1.25f -> 1.5f
++                                        1.5f -> 2f
++                                        2f -> 0.5f
++                                        else -> 1f
++                                    }
++                                    speed = next
++                                    js(speedJs(next))
++                                }
++                            )
++                            GlassPillButton(
++                                label = "Quality: " + qualityLabel,
++                                onClick = {
++                                    val options = listOf("auto") + qualities
++                                    val next = options[(options.indexOf(qualityLabel) + 1) % options.size]
++                                    qualityLabel = next
++                                    js(qualityJs(next))
++                                }
++                            )
++                            GlassPillButton(
++                                label = if (captionsOn) "Captions: on" else "Captions: off",
++                                onClick = {
++                                    captionsOn = !captionsOn
++                                    js(captionsJs(captionsOn))
++                                }
++                            )
++                            GlassPillButton(
++                                label = if (muted) "Sound: muted" else "Sound: on",
++                                onClick = {
++                                    muted = !muted
++                                    js(muteJs(muted))
++                                }
++                            )
++                            GlassPillButton(
++                                label = "Close settings",
++                                onClick = {
++                                    settingsOpen = false
++                                    shownAt = System.currentTimeMillis()
++                                }
++                            )
++                        }
++                    }
++                }
+             }
+         }
+ 
+@@ -309,8 +406,33 @@ private const val READ_JS =
+         "var t=p.getCurrentTime?p.getCurrentTime():0;var d=p.getDuration?p.getDuration():0;" +
+         "var s=p.getPlayerState?p.getPlayerState():-1;" +
+         "BtvBridge.onProgress(Math.round(t*1000),Math.round(d*1000),s);" +
++        "var q=p.getAvailableQualityLevels?p.getAvailableQualityLevels():[];" +
++        "BtvBridge.onSettings(q.join(','),p.getPlaybackRate?p.getPlaybackRate():1,p.isMuted?p.isMuted():false);" +
+         "var e=document.querySelector('.ytp-error');if(e&&e.innerText){BtvBridge.onError(e.innerText);}})()"
+ 
++private fun speedJs(rate: Float): String =
++    "(function(){var p=$PLAYER;if(p&&p.setPlaybackRate)p.setPlaybackRate($rate);})()"
++
++private fun qualityJs(quality: String): String =
++    if (quality == "auto") {
++        "(function(){var p=$PLAYER;if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange('tiny','highres');})()"
++    } else {
++        "(function(){var p=$PLAYER;if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange('$quality','$quality');" +
++            "if(p&&p.setPlaybackQuality)p.setPlaybackQuality('$quality');})()"
++    }
++
++private fun captionsJs(on: Boolean): String =
++    if (on) {
++        "(function(){var p=$PLAYER;if(!p)return;if(p.loadModule)p.loadModule('captions');" +
++            "if(p.setOption)p.setOption('captions','track',{});})()"
++    } else {
++        "(function(){var p=$PLAYER;if(p&&p.unloadModule)p.unloadModule('captions');})()"
++    }
++
++private fun muteJs(mute: Boolean): String =
++    if (mute) "(function(){var p=$PLAYER;if(p&&p.mute)p.mute();})()"
++    else "(function(){var p=$PLAYER;if(p&&p.unMute)p.unMute();})()"
++
+ private fun clock(ms: Long): String {
+     if (ms <= 0) return "0:00"
+     val total = ms / 1000
+diff --git a/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubeScreen.kt b/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubeScreen.kt
+index 2b2aaab..33b98c6 100644
+--- a/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubeScreen.kt
++++ b/app/src/main/java/com/btvplayer/tv/ui/screens/YouTubeScreen.kt
+@@ -1,8 +1,8 @@
+ package com.btvplayer.tv.ui.screens
+ 
+ import androidx.activity.compose.BackHandler
++import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+-import androidx.compose.foundation.border
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.lazy.LazyRow
+ import androidx.compose.foundation.lazy.grid.GridCells
+ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+ import androidx.compose.foundation.lazy.grid.items
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material3.CircularProgressIndicator
+ import androidx.compose.material3.Text
+@@ -34,23 +37,32 @@ import androidx.compose.ui.focus.FocusRequester
+ import androidx.compose.ui.focus.focusRequester
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import coil.compose.AsyncImage
++import com.btvplayer.tv.data.LocalStore
+ import com.btvplayer.tv.ui.components.GlassPillButton
+ import com.btvplayer.tv.ui.components.GlassTextField
++import com.btvplayer.tv.ui.components.generateQrBitmap
+ import com.btvplayer.tv.ui.i18n.AppStrings
+ import com.btvplayer.tv.ui.theme.GlassFocusCard
+ import com.btvplayer.tv.ui.theme.GlassSurface
+ import com.btvplayer.tv.ui.theme.LiquidPalette
++import com.btvplayer.tv.youtube.YtChannel
+ import com.btvplayer.tv.youtube.YtVideo
++import com.btvplayer.tv.youtube.YouTubeAuth
+ import com.btvplayer.tv.youtube.YouTubeClient
+ 
++private enum class YtTab { HOME, SUBSCRIPTIONS, CHANNELS, HISTORY, FOOTBALL, ACCOUNT, LOGIN }
++
+ /**
+- * The YouTube section: our own screens, our own player, never a hand-off to another app. Home and
+- * Trending, search, and playback, with the same remote rules as the rest of the app.
++ * The YouTube section: our own screens, our own player, never a hand-off to another app.
++ * Tabs: Home, Subscriptions, Channels, History, Football, My account, and QR sign-in.
++ * Subscriptions/History work locally on the box; signing in with Google (device QR flow)
++ * brings the account's real subscriptions and channel in on top of that.
+  */
+ @Composable
+ fun YouTubeScreen(
+@@ -58,16 +70,28 @@ fun YouTubeScreen(
+     onBack: () -> Unit,
+     onPlay: (YtVideo) -> Unit
+ ) {
++    val context = LocalContext.current
++    val store = remember { LocalStore(context) }
++
++    var tab by remember { mutableStateOf(YtTab.HOME) }
+     var query by remember { mutableStateOf("") }
+     var videos by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
++    var homeVideos by remember { mutableStateOf<List<YtVideo>>(emptyList()) }
+     var loading by remember { mutableStateOf(true) }
+     var error by remember { mutableStateOf<String?>(null) }
+     var searched by remember { mutableStateOf(false) }
+     var retryTick by remember { mutableStateOf(0) }
+ 
+-    // The section owns the remote while it is open: focus starts on a real control in here, and
+-    // Back leaves one level (the app never closes from inside the section). requestFocus is retried
+-    // for the frames where the section is composed but not placed yet.
++    var followed by remember { mutableStateOf(store.loadYtFollowed()) }
++    var history by remember { mutableStateOf(store.loadYtHistory()) }
++    var selectedChannel by remember { mutableStateOf<YtChannel?>(null) }
++    var accountChannel by remember { mutableStateOf<YtChannel?>(null) }
++    var accountSubs by remember { mutableStateOf<List<YtChannel>>(emptyList()) }
++    var signedIn by remember { mutableStateOf(store.loadYtTokens().second.isNotBlank()) }
++
++    var deviceCode by remember { mutableStateOf<YouTubeAuth.DeviceCode?>(null) }
++    var loginError by remember { mutableStateOf<String?>(null) }
++
+     val firstControl = remember { FocusRequester() }
+     LaunchedEffect(Unit) {
+         repeat(20) {
+@@ -75,18 +99,139 @@ fun YouTubeScreen(
+             kotlinx.coroutines.delay(30)
+         }
+     }
+-    BackHandler(enabled = true) { onBack() }
++    BackHandler(enabled = true) {
++        if (selectedChannel != null) {
++            selectedChannel = null
++            tab = YtTab.CHANNELS
++        } else onBack()
++    }
+ 
+-    suspend fun loadHome() {
+-        loading = true
++    fun play(video: YtVideo) {
++        store.recordYtHistory(video)
++        history = store.loadYtHistory()
++        onPlay(video)
++    }
++
++    fun toggleFollow(channel: YtChannel) {
++        followed = if (followed.any { it.id == channel.id }) {
++            followed.filterNot { it.id == channel.id }
++        } else {
++            listOf(channel) + followed
++        }
++        store.saveYtFollowed(followed)
++    }
++
++    suspend fun validAccessToken(): String? {
++        val (access, refresh, expiresAt) = store.loadYtTokens()
++        if (access.isNotBlank() && System.currentTimeMillis() < expiresAt - 60_000) return access
++        if (refresh.isBlank() || !YouTubeAuth.configured) return null
++        return runCatching { YouTubeAuth.refresh(refresh) }.getOrNull()?.also { tokens ->
++            store.saveYtTokens(tokens.accessToken, tokens.refreshToken, tokens.expiresAtMs)
++        }?.accessToken
++    }
++
++    suspend fun loadAccount() {
++        val token = validAccessToken() ?: return
++        runCatching { YouTubeAuth.myChannel(token) }.getOrNull()?.let { accountChannel = it }
++        runCatching { YouTubeAuth.subscriptions(token) }.getOrNull()?.let { accountSubs = it }
++        signedIn = true
++    }
++
++    suspend fun loadTab(which: YtTab) {
+         error = null
+-        runCatching { YouTubeClient.home() }
+-            .onSuccess { videos = it; searched = false }
+-            .onFailure { error = it.message ?: "YouTube did not answer" }
+-        loading = false
++        when (which) {
++            YtTab.HOME -> {
++                loading = true
++                runCatching { YouTubeClient.home() }
++                    .onSuccess { videos = it; homeVideos = it }
++                    .onFailure { error = it.message ?: "YouTube did not answer" }
++                loading = false
++            }
++            YtTab.FOOTBALL -> {
++                loading = true
++                runCatching { YouTubeClient.football() }
++                    .onSuccess { videos = it }
++                    .onFailure { error = it.message ?: "YouTube did not answer" }
++                loading = false
++            }
++            YtTab.HISTORY -> {
++                history = store.loadYtHistory()
++                videos = history
++                loading = false
++            }
++            YtTab.SUBSCRIPTIONS -> {
++                loading = true
++                loadAccount()
++                val ids = (accountSubs.map { it.id } + followed.map { it.id }).distinct()
++                if (ids.isEmpty()) {
++                    videos = emptyList()
++                } else {
++                    runCatching { YouTubeClient.channelsVideos(ids) }
++                        .onSuccess { videos = it }
++                        .onFailure { error = it.message ?: "YouTube did not answer" }
++                }
++                loading = false
++            }
++            YtTab.CHANNELS -> {
++                if (homeVideos.isEmpty()) {
++                    loading = true
++                    runCatching { YouTubeClient.home() }
++                        .onSuccess { homeVideos = it }
++                        .onFailure { error = it.message ?: "YouTube did not answer" }
++                    loading = false
++                }
++                loadAccount()
++            }
++            YtTab.ACCOUNT -> {
++                loading = false
++                loadAccount()
++            }
++            YtTab.LOGIN -> loading = false
++        }
++    }
++
++    LaunchedEffect(tab, retryTick) {
++        if (tab != YtTab.LOGIN) deviceCode = null
++        if (selectedChannel == null) loadTab(tab)
++    }
++
++    // QR sign-in: request a device code, show it as a QR, poll until approved on the phone.
++    LaunchedEffect(tab) {
++        if (tab == YtTab.LOGIN && YouTubeAuth.configured && !signedIn) {
++            loginError = null
++            runCatching {
++                val device = YouTubeAuth.requestDeviceCode()
++                deviceCode = device
++                val tokens = YouTubeAuth.pollForTokens(device)
++                store.saveYtTokens(tokens.accessToken, tokens.refreshToken, tokens.expiresAtMs)
++                signedIn = true
++                loadAccount()
++                tab = YtTab.ACCOUNT
++            }.onFailure { loginError = it.message }
++        }
+     }
+ 
+-    LaunchedEffect(retryTick) { if (query.trim().isEmpty()) loadHome() }
++    LaunchedEffect(query, searched) {
++        val q = query.trim()
++        if (searched && q.isNotEmpty()) {
++            loading = true
++            error = null
++            selectedChannel = null
++            runCatching { YouTubeClient.search(q) }
++                .onSuccess { videos = it }
++                .onFailure { error = it.message ?: "YouTube did not answer" }
++            loading = false
++            searched = false
++        }
++    }
++
++    val channels = remember(homeVideos, followed, accountSubs) {
++        val fromVideos = homeVideos
++            .filter { it.channelId.isNotBlank() }
++            .distinctBy { it.channelId }
++            .map { YtChannel(it.channelId, it.channel.ifBlank { it.channelId }) }
++        (accountSubs + followed + fromVideos).distinctBy { it.id }
++    }
+ 
+     Column(
+         modifier = Modifier
+@@ -122,29 +267,43 @@ fun YouTubeScreen(
+             }
+             GlassPillButton(
+                 label = strings.youtubeSearch,
+-                onClick = {
+-                    if (query.trim().isEmpty()) {
+-                        loading = true
+-                        error = null
+-                        runCatching { }
+-                    } else {
+-                        searched = true
+-                    }
+-                }
++                onClick = { if (query.trim().isNotEmpty()) searched = true }
+             )
+         }
+ 
+-        // Search runs on the query, so a keyboard submit or the button both land here.
+-        LaunchedEffect(query, searched) {
+-            val q = query.trim()
+-            if (searched && q.isNotEmpty()) {
+-                loading = true
+-                error = null
+-                runCatching { YouTubeClient.search(q) }
+-                    .onSuccess { videos = it }
+-                    .onFailure { error = it.message ?: "YouTube did not answer" }
+-                loading = false
+-                searched = false
++        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++            items(
++                listOf(
++                    YtTab.HOME to strings.ytTabHome,
++                    YtTab.SUBSCRIPTIONS to strings.ytTabSubscriptions,
++                    YtTab.CHANNELS to strings.ytTabChannel,
++                    YtTab.HISTORY to strings.ytTabHistory,
++                    YtTab.FOOTBALL to strings.ytTabFootball,
++                    YtTab.ACCOUNT to strings.ytTabAccount,
++                    YtTab.LOGIN to strings.ytTabLogin
++                )
++            ) { (which, label) ->
++                GlassPillButton(
++                    label = label,
++                    primary = tab == which && selectedChannel == null,
++                    onClick = {
++                        selectedChannel = null
++                        tab = which
++                    }
++                )
++            }
++        }
++
++        selectedChannel?.let { channel ->
++            Row(
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(12.dp)
++            ) {
++                Text(channel.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
++                GlassPillButton(
++                    label = if (followed.any { it.id == channel.id }) strings.ytFollowing else strings.ytFollow,
++                    onClick = { toggleFollow(channel) }
++                )
+             }
+         }
+ 
+@@ -163,19 +322,259 @@ fun YouTubeScreen(
+                     GlassPillButton(label = strings.youtubeRetry, onClick = { retryTick += 1 })
+                 }
+             }
++            tab == YtTab.LOGIN && selectedChannel == null -> LoginPanel(
++                strings = strings,
++                signedIn = signedIn,
++                accountName = accountChannel?.name.orEmpty(),
++                device = deviceCode,
++                loginError = loginError,
++                onSignOut = {
++                    store.clearYtTokens()
++                    signedIn = false
++                    accountChannel = null
++                    accountSubs = emptyList()
++                }
++            )
++            tab == YtTab.ACCOUNT && selectedChannel == null -> AccountPanel(
++                strings = strings,
++                signedIn = signedIn,
++                account = accountChannel,
++                subscriptionsCount = accountSubs.size,
++                followedCount = followed.size,
++                historyCount = history.size,
++                onGoLogin = { tab = YtTab.LOGIN },
++                onSignOut = {
++                    store.clearYtTokens()
++                    signedIn = false
++                    accountChannel = null
++                    accountSubs = emptyList()
++                }
++            )
++            tab == YtTab.CHANNELS && selectedChannel == null -> {
++                if (channels.isEmpty()) {
++                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
++                        Text(strings.youtubeEmpty, color = LiquidPalette.TextSecondary, fontSize = 14.sp)
++                    }
++                } else {
++                    LazyVerticalGrid(
++                        columns = GridCells.Fixed(4),
++                        contentPadding = PaddingValues(bottom = 24.dp),
++                        horizontalArrangement = Arrangement.spacedBy(12.dp),
++                        verticalArrangement = Arrangement.spacedBy(12.dp),
++                        modifier = Modifier.fillMaxSize()
++                    ) {
++                        items(channels, key = { it.id }) { channel ->
++                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
++                                GlassFocusCard(
++                                    onClick = {
++                                        selectedChannel = channel
++                                        loading = true
++                                        error = null
++                                    },
++                                    shape = RoundedCornerShape(18.dp),
++                                    modifier = Modifier.fillMaxWidth()
++                                ) {
++                                    Column(
++                                        modifier = Modifier.padding(14.dp),
++                                        horizontalAlignment = Alignment.CenterHorizontally,
++                                        verticalArrangement = Arrangement.spacedBy(8.dp)
++                                    ) {
++                                        if (channel.avatar.isNotBlank()) {
++                                            AsyncImage(
++                                                model = channel.avatar,
++                                                contentDescription = channel.name,
++                                                contentScale = ContentScale.Crop,
++                                                modifier = Modifier.size(64.dp).clip(CircleShape)
++                                            )
++                                        } else {
++                                            Box(
++                                                modifier = Modifier.size(64.dp).clip(CircleShape)
++                                                    .background(Color(0x33FFFFFF)),
++                                                contentAlignment = Alignment.Center
++                                            ) {
++                                                Text(
++                                                    channel.name.take(1),
++                                                    color = Color.White,
++                                                    fontSize = 24.sp,
++                                                    fontWeight = FontWeight.Bold
++                                                )
++                                            }
++                                        }
++                                        Text(
++                                            channel.name,
++                                            color = Color.White,
++                                            fontSize = 13.sp,
++                                            fontWeight = FontWeight.SemiBold,
++                                            maxLines = 1,
++                                            overflow = TextOverflow.Ellipsis
++                                        )
++                                    }
++                                }
++                                GlassPillButton(
++                                    label = if (followed.any { it.id == channel.id }) {
++                                        strings.ytFollowing
++                                    } else strings.ytFollow,
++                                    onClick = { toggleFollow(channel) }
++                                )
++                            }
++                        }
++                    }
++                }
++            }
+             videos.isEmpty() -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+-                Text(strings.youtubeEmpty, color = LiquidPalette.TextSecondary, fontSize = 14.sp)
+-            }
+-            else -> LazyVerticalGrid(
+-                columns = GridCells.Fixed(4),
+-                contentPadding = PaddingValues(bottom = 24.dp),
+-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+-                verticalArrangement = Arrangement.spacedBy(12.dp),
+-                modifier = Modifier.fillMaxSize()
+-            ) {
+-                items(videos, key = { it.id }) { video ->
+-                    YouTubeCard(video = video, onClick = { onPlay(video) })
++                Text(
++                    text = when (tab) {
++                        YtTab.HISTORY -> strings.ytHistoryEmpty
++                        YtTab.SUBSCRIPTIONS -> strings.ytSubscriptionsEmpty
++                        else -> strings.youtubeEmpty
++                    },
++                    color = LiquidPalette.TextSecondary,
++                    fontSize = 14.sp
++                )
++            }
++            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++                if (tab == YtTab.HISTORY && selectedChannel == null) {
++                    GlassPillButton(
++                        label = strings.ytClearHistory,
++                        onClick = {
++                            store.clearYtHistory()
++                            history = emptyList()
++                            videos = emptyList()
++                        }
++                    )
++                }
++                LazyVerticalGrid(
++                    columns = GridCells.Fixed(4),
++                    contentPadding = PaddingValues(bottom = 24.dp),
++                    horizontalArrangement = Arrangement.spacedBy(12.dp),
++                    verticalArrangement = Arrangement.spacedBy(12.dp),
++                    modifier = Modifier.fillMaxSize()
++                ) {
++                    items(videos, key = { it.id }) { video ->
++                        YouTubeCard(video = video, onClick = { play(video) })
++                    }
++                }
++            }
++        }
++    }
++
++    // Opening a channel loads its real videos into the same grid.
++    LaunchedEffect(selectedChannel) {
++        val channel = selectedChannel ?: return@LaunchedEffect
++        loading = true
++        error = null
++        runCatching { YouTubeClient.channel(channel.id) }
++            .onSuccess { (_, list) -> videos = list }
++            .onFailure { error = it.message ?: "YouTube did not answer" }
++        loading = false
++    }
++}
++
++@Composable
++private fun LoginPanel(
++    strings: AppStrings,
++    signedIn: Boolean,
++    accountName: String,
++    device: YouTubeAuth.DeviceCode?,
++    loginError: String?,
++    onSignOut: () -> Unit
++) {
++    GlassSurface(shape = RoundedCornerShape(20.dp), strong = true, modifier = Modifier.fillMaxWidth()) {
++        Row(
++            modifier = Modifier.padding(20.dp),
++            horizontalArrangement = Arrangement.spacedBy(20.dp),
++            verticalAlignment = Alignment.CenterVertically
++        ) {
++            when {
++                signedIn -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
++                    Text(
++                        text = strings.ytSignedInAs + " " + accountName,
++                        color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold
++                    )
++                    GlassPillButton(label = strings.ytSignOut, onClick = onSignOut)
++                }
++                !YouTubeAuth.configured -> Text(
++                    text = strings.ytLoginNotConfigured,
++                    color = LiquidPalette.TextSecondary, fontSize = 14.sp
++                )
++                device == null -> CircularProgressIndicator(color = Color.White)
++                else -> {
++                    val qr = remember(device.verificationUrlComplete) {
++                        generateQrBitmap(device.verificationUrlComplete, 320)
++                    }
++                    if (qr != null) {
++                        Image(
++                            bitmap = qr,
++                            contentDescription = "QR",
++                            modifier = Modifier.size(190.dp).clip(RoundedCornerShape(12.dp))
++                        )
++                    }
++                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++                        Text(strings.ytLoginTitle, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
++                        Text(strings.ytLoginSub, color = LiquidPalette.TextSecondary, fontSize = 13.sp)
++                        Text(
++                            device.userCode,
++                            color = LiquidPalette.GoldAccent, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold
++                        )
++                        Text(device.verificationUrl, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
++                        Text(strings.ytLoginWaiting, color = LiquidPalette.TextSecondary, fontSize = 12.sp)
++                        loginError?.let { Text(it, color = LiquidPalette.GoldAccent, fontSize = 12.sp) }
++                    }
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun AccountPanel(
++    strings: AppStrings,
++    signedIn: Boolean,
++    account: YtChannel?,
++    subscriptionsCount: Int,
++    followedCount: Int,
++    historyCount: Int,
++    onGoLogin: () -> Unit,
++    onSignOut: () -> Unit
++) {
++    GlassSurface(shape = RoundedCornerShape(20.dp), strong = true, modifier = Modifier.fillMaxWidth()) {
++        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
++            if (signedIn && account != null) {
++                Row(
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.spacedBy(14.dp)
++                ) {
++                    if (account.avatar.isNotBlank()) {
++                        AsyncImage(
++                            model = account.avatar,
++                            contentDescription = account.name,
++                            contentScale = ContentScale.Crop,
++                            modifier = Modifier.size(64.dp).clip(CircleShape)
++                        )
++                    }
++                    Column {
++                        Text(account.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
++                        if (account.subscribers.isNotBlank()) {
++                            Text(
++                                account.subscribers,
++                                color = LiquidPalette.TextSecondary, fontSize = 12.sp
++                            )
++                        }
++                    }
+                 }
++                Text(
++                    text = strings.ytTabSubscriptions + ": " + subscriptionsCount,
++                    color = LiquidPalette.TextSecondary, fontSize = 13.sp
++                )
++                GlassPillButton(label = strings.ytSignOut, onClick = onSignOut)
++            } else {
++                Text(strings.ytAccountLocal, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
++                Text(
++                    text = strings.ytTabHistory + ": " + historyCount + "   ·   " +
++                        strings.ytTabSubscriptions + ": " + followedCount,
++                    color = LiquidPalette.TextSecondary, fontSize = 13.sp
++                )
++                GlassPillButton(label = strings.ytTabLogin, primary = true, onClick = onGoLogin)
+             }
+         }
+     }
+diff --git a/app/src/main/java/com/btvplayer/tv/youtube/YouTubeAuth.kt b/app/src/main/java/com/btvplayer/tv/youtube/YouTubeAuth.kt
+new file mode 100644
+index 0000000..5f104c3
+--- /dev/null
++++ b/app/src/main/java/com/btvplayer/tv/youtube/YouTubeAuth.kt
+@@ -0,0 +1,163 @@
++package com.btvplayer.tv.youtube
++
++import com.btvplayer.tv.BuildConfig
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.withContext
++import okhttp3.FormBody
++import okhttp3.OkHttpClient
++import okhttp3.Request
++import org.json.JSONObject
++import java.util.concurrent.TimeUnit
++
++/** Google OAuth 2.0 device flow (the QR sign-in TVs use) + YouTube Data API reads. */
++object YouTubeAuth {
++    val configured: Boolean
++        get() = BuildConfig.YT_OAUTH_CLIENT_ID.isNotBlank() && BuildConfig.YT_OAUTH_CLIENT_SECRET.isNotBlank()
++
++    data class DeviceCode(
++        val deviceCode: String,
++        val userCode: String,
++        val verificationUrl: String,
++        val verificationUrlComplete: String,
++        val intervalSeconds: Int,
++        val expiresInSeconds: Int
++    )
++
++    data class Tokens(val accessToken: String, val refreshToken: String, val expiresAtMs: Long)
++
++    private val http = OkHttpClient.Builder()
++        .connectTimeout(15, TimeUnit.SECONDS)
++        .readTimeout(25, TimeUnit.SECONDS)
++        .build()
++
++    private fun postForm(url: String, form: FormBody): Pair<Int, JSONObject> {
++        val request = Request.Builder().url(url).post(form).build()
++        http.newCall(request).execute().use { response ->
++            val text = response.body?.string().orEmpty()
++            return response.code to runCatching { JSONObject(text) }.getOrDefault(JSONObject())
++        }
++    }
++
++    suspend fun requestDeviceCode(): DeviceCode = withContext(Dispatchers.IO) {
++        check(configured) { "Google OAuth client is not configured in this build" }
++        val form = FormBody.Builder()
++            .add("client_id", BuildConfig.YT_OAUTH_CLIENT_ID)
++            .add("scope", "https://www.googleapis.com/auth/youtube.readonly")
++            .build()
++        val (code, json) = postForm("https://oauth2.googleapis.com/device/code", form)
++        if (code !in 200..299) throw IllegalStateException("Google answered $code")
++        DeviceCode(
++            deviceCode = json.optString("device_code"),
++            userCode = json.optString("user_code"),
++            verificationUrl = json.optString("verification_url", "https://www.google.com/device"),
++            verificationUrlComplete = json.optString("verification_url_complete")
++                .ifBlank { json.optString("verification_url", "https://www.google.com/device") },
++            intervalSeconds = json.optInt("interval", 5).coerceAtLeast(1),
++            expiresInSeconds = json.optInt("expires_in", 1800)
++        )
++    }
++
++    /** Polls until the user approves on the phone, the code expires, or access is denied. */
++    suspend fun pollForTokens(device: DeviceCode): Tokens = withContext(Dispatchers.IO) {
++        var interval = device.intervalSeconds
++        val deadline = System.currentTimeMillis() + device.expiresInSeconds * 1000L
++        while (System.currentTimeMillis() < deadline) {
++            delay(interval * 1000L)
++            val form = FormBody.Builder()
++                .add("client_id", BuildConfig.YT_OAUTH_CLIENT_ID)
++                .add("client_secret", BuildConfig.YT_OAUTH_CLIENT_SECRET)
++                .add("device_code", device.deviceCode)
++                .add("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
++                .build()
++            val (code, json) = postForm("https://oauth2.googleapis.com/token", form)
++            if (code in 200..299 && json.optString("access_token").isNotBlank()) {
++                return@withContext Tokens(
++                    accessToken = json.optString("access_token"),
++                    refreshToken = json.optString("refresh_token"),
++                    expiresAtMs = System.currentTimeMillis() + json.optLong("expires_in", 3600) * 1000L
++                )
++            }
++            when (json.optString("error")) {
++                "authorization_pending" -> Unit
++                "slow_down" -> interval += 5
++                "access_denied" -> throw IllegalStateException("Sign-in was denied")
++                "expired_token" -> throw IllegalStateException("The code expired, try again")
++                else -> throw IllegalStateException(json.optString("error", "Google answered $code"))
++            }
++        }
++        throw IllegalStateException("The code expired, try again")
++    }
++
++    suspend fun refresh(refreshToken: String): Tokens = withContext(Dispatchers.IO) {
++        val form = FormBody.Builder()
++            .add("client_id", BuildConfig.YT_OAUTH_CLIENT_ID)
++            .add("client_secret", BuildConfig.YT_OAUTH_CLIENT_SECRET)
++            .add("refresh_token", refreshToken)
++            .add("grant_type", "refresh_token")
++            .build()
++        val (code, json) = postForm("https://oauth2.googleapis.com/token", form)
++        if (code !in 200..299) throw IllegalStateException("Google answered $code")
++        Tokens(
++            accessToken = json.optString("access_token"),
++            refreshToken = json.optString("refresh_token").ifBlank { refreshToken },
++            expiresAtMs = System.currentTimeMillis() + json.optLong("expires_in", 3600) * 1000L
++        )
++    }
++
++    private fun getJson(url: String, accessToken: String): JSONObject {
++        val request = Request.Builder()
++            .url(url)
++            .header("Authorization", "Bearer $accessToken")
++            .build()
++        http.newCall(request).execute().use { response ->
++            val text = response.body?.string().orEmpty()
++            if (!response.isSuccessful) throw IllegalStateException("YouTube answered ${response.code}")
++            return JSONObject(text)
++        }
++    }
++
++    suspend fun myChannel(accessToken: String): YtChannel? = withContext(Dispatchers.IO) {
++        val json = getJson(
++            "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
++            accessToken
++        )
++        val item = json.optJSONArray("items")?.optJSONObject(0) ?: return@withContext null
++        val snippet = item.optJSONObject("snippet")
++        YtChannel(
++            id = item.optString("id"),
++            name = snippet?.optString("title").orEmpty(),
++            avatar = snippet?.optJSONObject("thumbnails")?.optJSONObject("high")?.optString("url").orEmpty(),
++            subscribers = item.optJSONObject("statistics")?.optString("subscriberCount").orEmpty()
++        )
++    }
++
++    suspend fun subscriptions(accessToken: String): List<YtChannel> = withContext(Dispatchers.IO) {
++        val out = mutableListOf<YtChannel>()
++        var pageToken = ""
++        do {
++            val url = "https://www.googleapis.com/youtube/v3/subscriptions" +
++                "?part=snippet&mine=true&maxResults=50&order=alphabetical" +
++                if (pageToken.isNotBlank()) "&pageToken=$pageToken" else ""
++            val json = getJson(url, accessToken)
++            val items = json.optJSONArray("items")
++            if (items != null) {
++                for (i in 0 until items.length()) {
++                    val snippet = items.optJSONObject(i)?.optJSONObject("snippet") ?: continue
++                    val channelId = snippet.optJSONObject("resourceId")?.optString("channelId").orEmpty()
++                    if (channelId.isBlank()) continue
++                    out.add(
++                        YtChannel(
++                            id = channelId,
++                            name = snippet.optString("title"),
++                            avatar = snippet.optJSONObject("thumbnails")?.optJSONObject("high")
++                                ?.optString("url").orEmpty()
++                        )
++                    )
++                }
++            }
++            pageToken = json.optString("nextPageToken")
++        } while (pageToken.isNotBlank() && out.size < 200)
++        out
++    }
++}
+diff --git a/app/src/main/java/com/btvplayer/tv/youtube/YouTubeClient.kt b/app/src/main/java/com/btvplayer/tv/youtube/YouTubeClient.kt
+index 33c1c5e..64d0b38 100644
+--- a/app/src/main/java/com/btvplayer/tv/youtube/YouTubeClient.kt
++++ b/app/src/main/java/com/btvplayer/tv/youtube/YouTubeClient.kt
+@@ -140,6 +140,43 @@ object YouTubeClient {
+ 
+     private const val HOME_LIMIT = 24
+ 
++    /** Football tab: real searches, merged round-robin like Home. */
++    suspend fun football(): List<YtVideo> = withContext(Dispatchers.IO) {
++        val queries = listOf("أهداف مباريات اليوم", "ملخص مباراة", "football highlights today", "الدوري المصري أهداف")
++        val attempts = coroutineScope {
++            queries.map { q -> async { runCatching { search(q) } } }.awaitAll()
++        }
++        val lists = attempts.mapNotNull { it.getOrNull() }.filter { it.isNotEmpty() }
++        if (lists.isEmpty()) {
++            val reason = attempts.firstNotNullOfOrNull { it.exceptionOrNull()?.message }
++            throw IllegalStateException(reason ?: "YouTube did not answer")
++        }
++        val merged = LinkedHashMap<String, YtVideo>()
++        var index = 0
++        while (merged.size < HOME_LIMIT && lists.any { it.size > index }) {
++            lists.forEach { list ->
++                if (list.size > index) {
++                    val video = list[index]
++                    if (!merged.containsKey(video.id)) merged[video.id] = video
++                }
++            }
++            index++
++        }
++        merged.values.toList()
++    }
++
++    /** Latest videos from several channels (Subscriptions tab), newest channels first. */
++    suspend fun channelsVideos(channelIds: List<String>): List<YtVideo> = withContext(Dispatchers.IO) {
++        val attempts = coroutineScope {
++            channelIds.take(12).map { id -> async { runCatching { channel(id).second } } }.awaitAll()
++        }
++        val merged = LinkedHashMap<String, YtVideo>()
++        attempts.mapNotNull { it.getOrNull() }.forEach { list ->
++            list.take(6).forEach { video -> if (!merged.containsKey(video.id)) merged[video.id] = video }
++        }
++        merged.values.toList()
++    }
++
+     suspend fun search(query: String): List<YtVideo> = withContext(Dispatchers.IO) {
+         val body = JSONObject()
+             .put("context", clientContext())
